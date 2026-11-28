@@ -92,6 +92,31 @@ body {
   }
 }
 
+@keyframes hero-gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.hero-float {
+  animation: hero-gentle-float 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.group:hover .hero-float {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float {
+    animation: none;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --color-stage: var(--stage);

@@ -1,4 +1,5 @@
 import { ArrowRight, Check, Mic, Pause, Play, Radio, ShieldCheck, Volume2 } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import {
   getShowcaseCategory,
@@ -7,6 +8,7 @@ import {
   type ShowcaseCategoryId,
   type ShowcaseSlide,
 } from "@/lib/showcaseCategories";
+import { LANDING_EASE, QUICK_SPRING, Reveal } from "./LandingMotion";
 import { Button } from "./ui/button";
 
 interface CategoryShowcaseProps {
@@ -627,7 +629,7 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
     >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <Reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wide text-[#FF6B00] dark:text-[#FF8A00]">
               Category Showcase
@@ -641,7 +643,7 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
             </p>
           </div>
 
-          {/* Interactive Segmented Category Selector */}
+          {/* Interactive Segmented Category Selector with Sliding Spring Pill */}
           <div
             role="tablist"
             aria-label="App store showcase categories"
@@ -656,29 +658,43 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
                   type="button"
                   aria-selected={selected}
                   onClick={() => setActiveId(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] ${
                     selected
-                      ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs"
+                      ? "text-zinc-900 dark:text-white"
                       : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                   }`}
                 >
-                  {cat.categoryLabel}
+                  {selected ? (
+                    <motion.span
+                      layoutId="category-tab-indicator"
+                      transition={QUICK_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-800 shadow-xs"
+                    />
+                  ) : null}
+                  <span className="relative z-10">{cat.categoryLabel}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </Reveal>
 
         {/* Main Interactive Spotlight Stage (Single-Elevation Editorial Container) */}
-        <div
-          role="tabpanel"
-          aria-label={`${activeCategory.categoryLabel} screenshot preview`}
-          className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden shadow-xs"
-        >
+        <Reveal>
+          <div
+            role="tabpanel"
+            aria-label={`${activeCategory.categoryLabel} screenshot preview`}
+            className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden shadow-xs"
+          >
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200/80 dark:divide-zinc-800/80">
             {/* Left Spec Column (5 cols) */}
             <div className="lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8">
-              <div>
+              <motion.div
+                key={activeCategory.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: LANDING_EASE }}
+              >
                 {/* Clean Unboxed Metadata */}
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   <span className="text-zinc-900 dark:text-zinc-200 font-semibold">
@@ -737,7 +753,7 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
                     </dd>
                   </div>
                 </dl>
-              </div>
+              </motion.div>
 
               {/* Single Clear Primary CTA */}
               <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -768,14 +784,24 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
                 }}
               />
 
-              <div className="relative z-10 grid grid-cols-3 gap-3 sm:gap-4 lg:gap-5 items-end">
+              <div
+                key={activeCategory.id}
+                className="relative z-10 grid grid-cols-3 gap-3 sm:gap-4 lg:gap-5 items-end"
+              >
                 {activeCategory.slides.map((slide, idx) => {
                   const isLightTile = activeCategory.tileTone === "light";
                   const isCenter = idx === 1;
                   return (
-                    <div
+                    <motion.div
                       key={`${activeCategory.id}-${slide.id}`}
-                      className={`group rounded-2xl overflow-hidden border transition-transform duration-200 ease-out flex flex-col justify-between pt-3.5 sm:pt-4 px-2.5 sm:px-3.5 pb-0 shadow-md ${
+                      initial={{ opacity: 0, y: 12, scale: 0.975 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{
+                        duration: 0.28,
+                        delay: idx * 0.05,
+                        ease: LANDING_EASE,
+                      }}
+                      className={`group rounded-2xl overflow-hidden border transition-transform duration-200 ease-out flex flex-col justify-between pt-3.5 sm:pt-4 px-2.5 sm:px-3.5 pb-0 shadow-md hover:-translate-y-1 ${
                         isLightTile
                           ? "border-zinc-300/80 text-zinc-900"
                           : "border-white/12 text-white"
@@ -814,7 +840,7 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
@@ -826,7 +852,8 @@ export function CategoryShowcase({ onDesignStyle }: CategoryShowcaseProps) {
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        </Reveal>
 
         {/* Symmetrical 5-Across Category Selector Grid (Zero Orphan Gaps) */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
