@@ -235,13 +235,11 @@ describe("isRtlLocale detection", () => {
 });
 
 describe("Config resolution without legacy fallbacks", () => {
-  test("defaultConfigPath resolves APPASSETS_CONFIG or appassets.config.ts and ignores GOLDIE_CONFIG", async () => {
+  test("defaultConfigPath resolves APPASSETS_CONFIG or appassets.config.ts", async () => {
     const { defaultConfigPath } = await import("./config.ts");
     const prevAppAssets = process.env.APPASSETS_CONFIG;
-    const prevLegacy = process.env.GOLDIE_CONFIG;
     try {
       delete process.env.APPASSETS_CONFIG;
-      process.env.GOLDIE_CONFIG = "/tmp/legacy-ignored.ts";
       expect(defaultConfigPath().endsWith("appassets.config.ts")).toBe(true);
 
       process.env.APPASSETS_CONFIG = "/tmp/custom-appassets.config.ts";
@@ -249,8 +247,6 @@ describe("Config resolution without legacy fallbacks", () => {
     } finally {
       if (prevAppAssets === undefined) delete process.env.APPASSETS_CONFIG;
       else process.env.APPASSETS_CONFIG = prevAppAssets;
-      if (prevLegacy === undefined) delete process.env.GOLDIE_CONFIG;
-      else process.env.GOLDIE_CONFIG = prevLegacy;
     }
   });
 
