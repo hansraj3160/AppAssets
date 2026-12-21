@@ -554,11 +554,9 @@ export function StudioWorkspace({
   }, []);
 
   useEffect(() => {
-    const savedToast =
-      sessionStorage.getItem("appassets_toast") || sessionStorage.getItem("goldie_toast");
+    const savedToast = sessionStorage.getItem("appassets_toast");
     if (savedToast) {
       sessionStorage.removeItem("appassets_toast");
-      sessionStorage.removeItem("goldie_toast");
       setToastMessage(savedToast);
     }
   }, [setToastMessage]);

@@ -1,10 +1,10 @@
 # AppAssets — Comprehensive Project Progress & Status Report
 
 **Generated Date**: September 7, 2026  
-**Project**: AppAssets (formerly *goldie*)  
-**Location**: `/Users/hansraj/Developer_Apps/other_projects/goldie`  
-**Studio URL**: `http://localhost:4321/`  
-**CLI Global Commands**: `appassets` and `goldie`  
+**Project**: AppAssets  
+**Location**: AppAssets repository root  
+**Studio URL**: `https://appassetstudio.com/` (local default: `http://localhost:4321/`)  
+**CLI Global Command**: `appassets`  
 
 ---
 
@@ -12,7 +12,7 @@
 
 **AppAssets** is an end-to-end, high-performance App Store & Google Play screenshot production studio and CLI automation tool. Over the recent development cycles, the project underwent a complete rebranding, architecture refactoring, and two major feature execution phases:
 
-1. **Rebranding**: Successfully renamed the product from `goldie` to **`AppAssets`** across all UI surfaces, headers, documentation, global commands, and package configurations (with backward-compatible `goldie` command alias).
+1. **Rebranding**: Standardized the product as **`AppAssets`** across all UI surfaces, headers, documentation, CLI commands, environment variables (`APPASSETS_*`), and package configurations.
 2. **Phase 1 (Export Engine & Store-Ready Packaging)**: Transitioned from flat output to official App Store Connect and Google Play Console folder hierarchies in `export.zip`, added a real-time multi-stage render progress bar in the Studio UI, and enabled single-click high-resolution PNG downloads from the Lightbox.
 3. **Phase 2 (Visual Customizer)**: Added typography scaling (`Compact`, `Normal`, `Large`), headline & subhead color pickers with automatic contrast detection, per-scene solid & gradient background overrides, and custom marketing badge pills (`NEW`, `50% OFF`, `PRO`, etc.).
 4. **Reliability & Quality**: **20/20 unit tests pass (100%)**, zero lint or formatting issues under Biome, and full browser visual verification confirmed on both desktop and mobile views.
@@ -25,7 +25,7 @@
 graph TD
     UI[Studio Web UI - React / Vite / Tailwind] --> API[Studio Server - Node/Bun HTTP]
     API --> FS[Raw Screenshots in captures/]
-    API --> DESIGN[goldie.design.json State Sidecar]
+    API --> DESIGN[appassets.design.json State Sidecar]
     API --> CLI[AppAssets CLI Core Engine]
     CLI --> CANVAS[@napi-rs/canvas Compositor]
     CLI --> ZIP[zip.ts Store-Ready Packager]
@@ -39,7 +39,7 @@ graph TD
 
 ### A. Core Rebranding & Fixes
 - **Product Rebranding**: Updated Studio header wordmark, title tags, README, and package configurations to **AppAssets**.
-- **CLI Commands**: Registered `appassets` globally via `npm i -g --force .` while maintaining `goldie` as a seamless alias for backward compatibility.
+- **CLI Commands**: Registered `appassets` cleanly as the sole CLI entrypoint across `package.json` and source builds.
 - **Aspect-Ratio Stability**: Fixed issue where removing images dynamically caused remaining screenshots to stretch or alter preview container aspect ratios.
 - **Bulk Cleanup**: Added a dedicated **"Remove all screenshots"** safety button in both the sidebar and strip with confirmation dialogs.
 
@@ -94,7 +94,7 @@ graph TD
     - **Remove Badge**: 1-click removal button.
 - **Full Backend & CLI Sync**:
   - Handled by `applyDesign()` in `src/config.ts`.
-  - All visual customizations auto-save to `goldie.design.json` and are identically rendered by the headless CLI `appassets export`.
+  - All visual customizations auto-save to `appassets.design.json` and are identically rendered by the headless CLI `appassets frame`.
 
 ---
 
@@ -161,14 +161,14 @@ Ran 20 tests across 4 files. [315.00ms]
 | `src/cli.ts` | Added `--font-size-scale <scale>` CLI argument support to allow one-run typography scaling. |
 | `studio/src/components/ExportPanel.tsx` & `Sidebar.tsx` | Threaded `fontSizeScale` prop into `ExportPanel` and included it in the `/api/export` payload. |
 | `src/config.test.ts` | Added unit tests verifying `fontSizeScale` application in `applyDesign()` and per-scene contrast resolution. |
-| `appassets.config.ts` | Synchronized 5 active scenes (`logo_without_label`, `personal`, `insights_dashboard`, `home`, `groups`) matching `goldie.config.ts`. |
-| `studio/vite.config.ts` | Unified config file resolution with `defaultConfigPath()` logic (`APPASSETS_CONFIG` || `GOLDIE_CONFIG` -> `appassets.config.ts` -> `goldie.config.ts`). |
+| `appassets.config.ts` | Synchronized active scenes for the Studio & CLI pipeline. |
+| `studio/vite.config.ts` | Unified config file resolution (`APPASSETS_CONFIG` -> `appassets.config.ts`). |
 | `tsconfig.json` & `.gitignore` | Included `appassets.config.ts` in TypeScript compilation; added `appassets.design.json` to `.gitignore`. |
 | `src/zip.ts` | Implemented standard `AppStore/iPhone-6.9/` and `GooglePlay/Phone/` zip path structure. |
 | `studio/src/manifest.ts` | Extended `SavedDesign` and `DesignScene` types with Phase 2 properties. |
 | `studio/src/components/DesignPanel.tsx` | Added Text size tabs, Headline/Subhead color pickers, and comfortable scrolling padding. |
 | `studio/src/components/Sidebar.tsx` | Wired typography and color props, added "Remove all screenshots" button. |
-| `studio/src/App.tsx` | Extended `DesignState`, debounced persistence, and synced state with `goldie.design.json`. |
+| `studio/src/App.tsx` | Extended `DesignState`, debounced persistence, and synced state with `appassets.design.json`. |
 
 ---
 

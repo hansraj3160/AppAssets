@@ -1,10 +1,10 @@
 {
-  "name": "goldie",
+  "name": "appassets",
   "version": "0.3.1",
-  "description": "App Store and Play Store screenshots and app preview videos for an iOS or Android app, driven by argent flows on a simulator or emulator.",
+  "description": "App Store and Play Store screenshots, 2D/3D device mockups, and app preview videos for iOS, iPadOS, and Android apps.",
   "author": { "name": "Kacper Kapuściak" },
-  "homepage": "https://github.com/kacperkapusciak/goldie",
-  "repository": "https://github.com/kacperkapusciak/goldie",
+  "homepage": "https://appassetstudio.com",
+  "repository": "https://github.com/hansraj3160/AppAssets",
   "license": "MIT",
-  "keywords": ["app-store", "screenshots", "ios", "argent"]
+  "keywords": ["app-store", "play-store", "screenshots", "ios", "android", "argent"]
 }

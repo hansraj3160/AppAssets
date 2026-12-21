@@ -21,8 +21,7 @@
   ],
   "type": "module",
   "bin": {
-    "appassets": "dist/cli.js",
-    "goldie": "dist/cli.js"
+    "appassets": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -62,7 +61,6 @@
     "dev": "node src/cli.ts manifest && bun run --filter=appassets-studio dev",
     "start": "node dist/cli.js studio --no-open --port 3000 --host 0.0.0.0",
     "appassets": "node src/cli.ts",
-    "goldie": "node src/cli.ts",
     "doctor": "node src/cli.ts doctor",
     "capture": "node src/cli.ts capture",
     "import": "node scripts/import-images.js",

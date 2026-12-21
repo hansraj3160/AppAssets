@@ -6,7 +6,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import { pngInfo } from "./image.ts";
 
 async function png(width: number, height: number): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "goldie-png-"));
+  const dir = await mkdtemp(join(tmpdir(), "appassets-png-"));
   const file = join(dir, `${width}x${height}.png`);
   await writeFile(file, await createCanvas(width, height).encode("png"));
   return file;
@@ -29,7 +29,7 @@ describe("pngInfo", () => {
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12P4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC",
       "base64",
     );
-    const dir = await mkdtemp(join(tmpdir(), "goldie-png-"));
+    const dir = await mkdtemp(join(tmpdir(), "appassets-png-"));
     const file = join(dir, "rgb.png");
     await writeFile(file, bytes);
     const info = await pngInfo(file);
@@ -37,7 +37,7 @@ describe("pngInfo", () => {
   });
 
   test("rejects a file that is not a PNG", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "goldie-png-"));
+    const dir = await mkdtemp(join(tmpdir(), "appassets-png-"));
     const file = join(dir, "text.png");
     await writeFile(file, "not a png at all, just some text bytes");
     await expect(pngInfo(file)).rejects.toThrow("not a PNG");

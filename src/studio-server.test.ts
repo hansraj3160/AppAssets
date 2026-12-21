@@ -142,11 +142,11 @@ describe("replaceCaptureHandler", () => {
   test("rejects non-POST requests with 405", () => {
     const handler = replaceCaptureHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -174,11 +174,11 @@ describe("syncCapturesHandler", () => {
   test("rejects non-POST requests with 405", () => {
     const handler = syncCapturesHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -222,11 +222,11 @@ describe("syncCapturesHandler", () => {
 
     const handler = syncCapturesHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -283,11 +283,11 @@ describe("importHandler", () => {
   test("rejects non-POST requests with 405", () => {
     const handler = importHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -313,11 +313,11 @@ describe("importHandler", () => {
   test("rejects POST with empty files array", async () => {
     const handler = importHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -359,7 +359,7 @@ describe("importHandler", () => {
         configDir: "/tmp",
         outDir: "/tmp/out",
         webDir: "/tmp/out/web",
-        designFile: "/tmp/goldie.design.json",
+        designFile: "/tmp/appassets.design.json",
         exportZip: "/tmp/out/export.zip",
       },
       cli: ["false"],
@@ -460,7 +460,7 @@ describe("importHandler", () => {
   });
 
   test("importHandler preserves earlier screenshots across multiple sequential imports", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-import-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-import-test-"));
     const configPath = join(tmp, "appassets.config.ts");
     const outDir = join(tmp, "out");
     const webDir = join(outDir, "web");
@@ -626,11 +626,11 @@ describe("locales helpers and handler", () => {
   test("localesHandler rejects non-GET/POST methods with 405", () => {
     const handler = localesHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -654,11 +654,11 @@ describe("singleExportHandler", () => {
   test("returns 400 when sceneId query parameter is omitted", async () => {
     const handler = singleExportHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -682,7 +682,7 @@ describe("singleExportHandler", () => {
   });
 
   test("serves existing screenshot with proper headers when up-to-date", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-test-"));
     const outDir = join(tmp, "out");
     const screenshotsDir = join(outDir, "screenshots", "pixel-10-pro", "en-US");
     await mkdir(screenshotsDir, { recursive: true });
@@ -691,11 +691,11 @@ describe("singleExportHandler", () => {
 
     const handler = singleExportHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -726,7 +726,7 @@ describe("singleExportHandler", () => {
   });
 
   test("serves 1206x2622 screenshot when size=1206x2622 is requested", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-test-"));
     const outDir = join(tmp, "out");
     const screenshotsDir = join(outDir, "screenshots", "iphone-6.9", "en-US");
     await mkdir(screenshotsDir, { recursive: true });
@@ -738,11 +738,11 @@ describe("singleExportHandler", () => {
 
     const handler = singleExportHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -783,17 +783,17 @@ describe("singleExportHandler", () => {
   });
 
   test("returns 404 if screenshot not found and frame CLI does not generate it", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-test-"));
     const outDir = join(tmp, "out");
     await mkdir(outDir, { recursive: true });
 
     const handler = singleExportHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -827,7 +827,7 @@ describe("singleExportHandler", () => {
 describe("selectedExportZipHandler", () => {
   test("rejects non-POST requests with 405", () => {
     const handler = selectedExportZipHandler({
-      paths: studioPaths("goldie.config.ts"),
+      paths: studioPaths("appassets.config.ts"),
       cli: ["echo"],
     });
 
@@ -850,7 +850,7 @@ describe("selectedExportZipHandler", () => {
 
   test("returns 400 when items array is empty", async () => {
     const handler = selectedExportZipHandler({
-      paths: studioPaths("goldie.config.ts"),
+      paths: studioPaths("appassets.config.ts"),
       cli: ["echo"],
     });
 
@@ -877,7 +877,7 @@ describe("selectedExportZipHandler", () => {
   });
 
   test("packages selected screenshots into ZIP buffer", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-sel-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-sel-test-"));
     const outDir = join(tmp, "out");
     const screenshotsDir = join(outDir, "screenshots", "pixel-10-pro", "en-US");
     await mkdir(screenshotsDir, { recursive: true });
@@ -886,11 +886,11 @@ describe("selectedExportZipHandler", () => {
 
     const handler = selectedExportZipHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -930,7 +930,7 @@ describe("selectedExportZipHandler", () => {
   });
 
   test("packages selected screenshots into 1206x2622 ZIP when size=1206x2622", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-sel-63-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-sel-63-test-"));
     const outDir = join(tmp, "out");
     const screenshotsDir = join(outDir, "screenshots", "iphone-6.9", "en-US");
     await mkdir(screenshotsDir, { recursive: true });
@@ -941,11 +941,11 @@ describe("selectedExportZipHandler", () => {
 
     const handler = selectedExportZipHandler({
       paths: {
-        configPath: join(tmp, "goldie.config.ts"),
+        configPath: join(tmp, "appassets.config.ts"),
         configDir: tmp,
         outDir,
         webDir: join(outDir, "web"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         exportZip: join(outDir, "export.zip"),
       },
       cli: ["echo"],
@@ -995,11 +995,11 @@ describe("aiCopyHandler", () => {
   test("rejects non-POST requests with 405", () => {
     const handler = aiCopyHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -1025,11 +1025,11 @@ describe("aiCopyHandler", () => {
   test("returns 400 when sceneId is missing in body", async () => {
     const handler = aiCopyHandler({
       paths: {
-        configPath: "goldie.config.ts",
+        configPath: "appassets.config.ts",
         configDir: ".",
         outDir: "out",
         webDir: "out/web",
-        designFile: "goldie.design.json",
+        designFile: "appassets.design.json",
         exportZip: "out/export.zip",
       },
       cli: ["echo"],
@@ -1067,17 +1067,17 @@ describe("aiCopyHandler", () => {
     const prevKey = process.env.GEMINI_API_KEY;
     process.env.GEMINI_API_KEY = "dummy-test-key-for-unit-test";
     try {
-      const tmp = await mkdtemp(join(tmpdir(), "goldie-ai-test-"));
+      const tmp = await mkdtemp(join(tmpdir(), "appassets-ai-test-"));
       const outDir = join(tmp, "out");
       await mkdir(outDir, { recursive: true });
 
       const handler = aiCopyHandler({
         paths: {
-          configPath: join(tmp, "goldie.config.ts"),
+          configPath: join(tmp, "appassets.config.ts"),
           configDir: tmp,
           outDir,
           webDir: join(outDir, "web"),
-          designFile: join(tmp, "goldie.design.json"),
+          designFile: join(tmp, "appassets.design.json"),
           exportZip: join(outDir, "export.zip"),
         },
         cli: ["echo"],
@@ -1122,13 +1122,13 @@ describe("aiCopyHandler", () => {
   });
 
   test("aiCopyHandler rejects customPrompt exceeding 300 characters with 400", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-test-"));
     const handler = aiCopyHandler({
       paths: {
         outDir: tmp,
         configDir: tmp,
         configPath: join(tmp, "appassets.config.ts"),
-        designFile: join(tmp, "goldie.design.json"),
+        designFile: join(tmp, "appassets.design.json"),
         webDir: join(tmp, "web"),
         exportZip: join(tmp, "export.zip"),
       },
@@ -1173,7 +1173,7 @@ describe("aiCopyHandler", () => {
   });
 
   test("aiCopyHandler returns 429 and Retry-After when rate limit is exceeded", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-test-"));
     const mockLimiter = new MemoryRateLimiter({ windowMs: 60000, maxRequests: 2 });
     const handler = aiCopyHandler(
       {
@@ -1181,7 +1181,7 @@ describe("aiCopyHandler", () => {
           outDir: tmp,
           configDir: tmp,
           configPath: join(tmp, "appassets.config.ts"),
-          designFile: join(tmp, "goldie.design.json"),
+          designFile: join(tmp, "appassets.design.json"),
           webDir: join(tmp, "web"),
           exportZip: join(tmp, "export.zip"),
         },
@@ -1310,9 +1310,9 @@ describe("getClientIp", () => {
 
 describe("exportHandler", () => {
   test("rejects non-POST methods with 405 on base /api/export", () => {
-    const tmp = join(tmpdir(), "goldie-exp-test");
+    const tmp = join(tmpdir(), "appassets-exp-test");
     const handler = exportHandler({
-      paths: studioPaths(join(tmp, "goldie.config.ts")),
+      paths: studioPaths(join(tmp, "appassets.config.ts")),
       cli: ["echo"],
     });
 
@@ -1334,9 +1334,9 @@ describe("exportHandler", () => {
   });
 
   test("returns 404 on /download when exportZip does not exist", () => {
-    const tmp = join(tmpdir(), `goldie-exp-${Date.now()}`);
+    const tmp = join(tmpdir(), `appassets-exp-${Date.now()}`);
     const handler = exportHandler({
-      paths: studioPaths(join(tmp, "goldie.config.ts")),
+      paths: studioPaths(join(tmp, "appassets.config.ts")),
       cli: ["echo"],
     });
 
@@ -1358,8 +1358,8 @@ describe("exportHandler", () => {
   });
 
   test("serves exportZip on /download with proper headers and custom filename", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-exp-dl-"));
-    const paths = studioPaths(join(tmp, "goldie.config.ts"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-exp-dl-"));
+    const paths = studioPaths(join(tmp, "appassets.config.ts"));
     await mkdir(paths.outDir, { recursive: true });
     await writeFile(paths.exportZip, Buffer.from("dummy zip data"));
 
@@ -1391,8 +1391,8 @@ describe("exportHandler", () => {
   });
 
   test("runs export pipeline and gracefully skips missing video preview", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-exp-stream-"));
-    const paths = studioPaths(join(tmp, "goldie.config.ts"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-exp-stream-"));
+    const paths = studioPaths(join(tmp, "appassets.config.ts"));
     await mkdir(join(paths.outDir, "screenshots", "iphone-6.9", "en-US"), { recursive: true });
     const testIconPng = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -1474,8 +1474,8 @@ describe("exportHandler", () => {
   });
 
   test("exportHandler respects targets filtering to exclude unselected platforms and files", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-exp-filtered-"));
-    const paths = studioPaths(join(tmp, "goldie.config.ts"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-exp-filtered-"));
+    const paths = studioPaths(join(tmp, "appassets.config.ts"));
     await mkdir(join(paths.outDir, "screenshots", "iphone-6.9", "en-US"), { recursive: true });
     await mkdir(join(paths.outDir, "screenshots", "pixel-10-pro", "en-US"), { recursive: true });
     const testIconPng = Buffer.from(
@@ -1565,10 +1565,10 @@ describe("exportHandler", () => {
 
 describe("iconHandler", () => {
   test("handles GET, POST, and DELETE for app icon", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-icon-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-icon-test-"));
     const webDir = join(tmp, "out", "web");
     const outDir = join(tmp, "out");
-    const designFile = join(tmp, "goldie.design.json");
+    const designFile = join(tmp, "appassets.design.json");
 
     const paths = {
       ...studioPaths(tmp),
@@ -1685,10 +1685,10 @@ describe("iconHandler", () => {
   });
 
   test("syncs appInfo.icon when appInfo exists in designFile on upload and delete", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-icon-appinfo-test-"));
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-icon-appinfo-test-"));
     const webDir = join(tmp, "out", "web");
     const outDir = join(tmp, "out");
-    const designFile = join(tmp, "goldie.design.json");
+    const designFile = join(tmp, "appassets.design.json");
 
     await writeFile(
       designFile,
@@ -1770,13 +1770,13 @@ describe("iconHandler", () => {
 
 describe("bannerExportHandler", () => {
   test("serves banner image via GET and POST", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-banner-test-"));
-    const configPath = join(tmp, "goldie.config.ts");
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-banner-test-"));
+    const configPath = join(tmp, "appassets.config.ts");
     await writeFile(
       configPath,
       `
-      import type { GoldieConfig } from "${join(process.cwd(), "src", "config.ts")}";
-      const config: GoldieConfig = {
+      import type { AppAssetsConfig } from "${join(process.cwd(), "src", "config.ts")}";
+      const config: AppAssetsConfig = {
         appRoot: "${tmp}",
         devices: ["iphone-6.9"],
         locales: ["en-US"],
@@ -1798,7 +1798,7 @@ describe("bannerExportHandler", () => {
     const paths = {
       ...studioPaths(configPath),
       configPath,
-      designFile: join(tmp, "goldie.design.json"),
+      designFile: join(tmp, "appassets.design.json"),
     };
 
     const handler = bannerExportHandler({ paths, cli: ["echo"] });
@@ -2011,8 +2011,8 @@ describe("bannerExportHandler", () => {
     });
 
     test("faviconExportHandler generates complete web & favicon kit ZIP", async () => {
-      const tmp = await mkdtemp(join(tmpdir(), "goldie-fav-"));
-      const paths = studioPaths(join(tmp, "goldie.config.ts"));
+      const tmp = await mkdtemp(join(tmpdir(), "appassets-fav-"));
+      const paths = studioPaths(join(tmp, "appassets.config.ts"));
       await mkdir(paths.webDir, { recursive: true });
 
       const handler = faviconExportHandler({ paths, cli: { run: async () => 0 } as any });
@@ -2159,7 +2159,7 @@ describe("bannerExportHandler", () => {
 
     test("resolveWorkspacePaths provides separate directories per session", async () => {
       const { resolveWorkspacePaths, studioPaths } = await import("./studio-server.ts");
-      const tmp = await mkdtemp(join(tmpdir(), "goldie-ws-test-"));
+      const tmp = await mkdtemp(join(tmpdir(), "appassets-ws-test-"));
       const configPath = join(tmp, "appassets.config.ts");
       const baseApi = { paths: studioPaths(configPath), cli: ["bun"] };
 
@@ -2179,7 +2179,7 @@ describe("bannerExportHandler", () => {
 
     test("designHandler isolates design changes between different sessions", async () => {
       const { designHandler, studioPaths } = await import("./studio-server.ts");
-      const tmp = await mkdtemp(join(tmpdir(), "goldie-design-ws-"));
+      const tmp = await mkdtemp(join(tmpdir(), "appassets-design-ws-"));
       const configPath = join(tmp, "appassets.config.ts");
       await writeFile(configPath, "export default { scenes: [] };\n");
       const api = { paths: studioPaths(configPath), cli: ["bun"] };

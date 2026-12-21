@@ -54,5 +54,5 @@ for (const dev of devices) {
 }
 
 console.log("Updating manifest...");
-execSync("goldie manifest", { stdio: "inherit" });
+execSync(`${JSON.stringify(process.execPath)} src/cli.ts manifest`, { stdio: "inherit" });
 console.log("\nDone! Reload http://localhost:4321 to view your imported screenshots.");

@@ -20,7 +20,7 @@ function makeConfig(): LoadedConfig {
       description: { "en-US": "Test Description" },
     },
     root: "/tmp",
-    configPath: "/tmp/goldie.config.ts",
+    configPath: "/tmp/appassets.config.ts",
     flowsDir: "/tmp/flows",
     outDir: "/tmp/out",
     devices: ["iphone-6.9"],
@@ -234,45 +234,38 @@ describe("isRtlLocale detection", () => {
   });
 });
 
-describe("Config resolution & shadowing prevention", () => {
-  test("defaultConfigPath resolves appassets.config.ts or goldie.config.ts", async () => {
+describe("Config resolution without legacy fallbacks", () => {
+  test("defaultConfigPath resolves APPASSETS_CONFIG or appassets.config.ts and ignores GOLDIE_CONFIG", async () => {
     const { defaultConfigPath } = await import("./config.ts");
-    const path = defaultConfigPath();
-    expect(path.endsWith("appassets.config.ts") || path.endsWith("goldie.config.ts")).toBe(true);
+    const prevAppAssets = process.env.APPASSETS_CONFIG;
+    const prevLegacy = process.env.GOLDIE_CONFIG;
+    try {
+      delete process.env.APPASSETS_CONFIG;
+      process.env.GOLDIE_CONFIG = "/tmp/legacy-ignored.ts";
+      expect(defaultConfigPath().endsWith("appassets.config.ts")).toBe(true);
+
+      process.env.APPASSETS_CONFIG = "/tmp/custom-appassets.config.ts";
+      expect(defaultConfigPath()).toBe("/tmp/custom-appassets.config.ts");
+    } finally {
+      if (prevAppAssets === undefined) delete process.env.APPASSETS_CONFIG;
+      else process.env.APPASSETS_CONFIG = prevAppAssets;
+      if (prevLegacy === undefined) delete process.env.GOLDIE_CONFIG;
+      else process.env.GOLDIE_CONFIG = prevLegacy;
+    }
   });
 
-  test("designPath resolves goldie.design.json or appassets.design.json", async () => {
-    const { designPath } = await import("./config.ts");
-    const path = designPath("/tmp/appassets.config.ts");
-    expect(path.endsWith("goldie.design.json") || path.endsWith("appassets.design.json")).toBe(
-      true,
-    );
-  });
-
-  test("loadConfig adopts companion config scenes when primary config scenes are empty", async () => {
+  test("designPath always resolves appassets.design.json without legacy fallback", async () => {
     const { mkdir, writeFile, rm } = await import("node:fs/promises");
-    const { loadConfig } = await import("./config.ts");
-    const tmpDir = `/tmp/goldie-test-${Date.now()}`;
+    const { designPath } = await import("./config.ts");
+    const tmpDir = `/tmp/appassets-test-${Date.now()}`;
     await mkdir(tmpDir, { recursive: true });
-    const appassetsPath = `${tmpDir}/appassets.config.ts`;
-    const goldiePath = `${tmpDir}/goldie.config.ts`;
-
-    const baseConfig = `appRoot: "${tmpDir}", appPath: "${tmpDir}/app", bundleId: "com.test", frame: { variant: "17-pro-blue" }, theme: { background: "#fff", fontFamily: "sans-serif", headlineColor: "#000", subheadColor: "#333", copyHeightRatio: 0.2, deviceWidthRatio: 0.8 }, store: { name: "Test", subtitle: { "en-US": "Test" }, developer: "Dev", category: "App", rating: 5, ratingCount: "1", ageRating: "4+", price: "Free", description: { "en-US": "Desc" } }, devices: ["iphone-6.9"], locales: ["en-US"], appearance: "light"`;
-
-    // appassets has empty scenes
-    await writeFile(appassetsPath, `export default { ${baseConfig}, scenes: [] };`);
-
-    // companion goldie.config.ts has a scene
-    await writeFile(
-      goldiePath,
-      `export default { ${baseConfig}, scenes: [{ kind: "screenshot", id: "sample", flow: "sample", headline: { "en-US": "Sample" } }] };`,
-    );
-
-    const loaded = await loadConfig(appassetsPath);
-    expect(loaded.scenes.length).toBe(1);
-    expect(loaded.scenes[0].id).toBe("sample");
-
-    await rm(tmpDir, { recursive: true, force: true });
+    try {
+      await writeFile(`${tmpDir}/legacy.design.json`, "{}");
+      const resolved = designPath(`${tmpDir}/appassets.config.ts`);
+      expect(resolved).toBe(`${tmpDir}/appassets.design.json`);
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 
   test("validateLayouts allows single screenshot when multi-device layout is active", async () => {

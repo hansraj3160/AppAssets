@@ -34,7 +34,7 @@ AppAssets - App Store screenshots and previews, driven by argent
   appassets version    Print the installed AppAssets version (-v, --version)
 
 Options
-  --config <path>   Config file (default ./goldie.config.ts or ./appassets.config.ts)
+  --config <path>   Config file (default ./appassets.config.ts)
   --device <key>    Only this device key (default: every device in the config)
   --locale <code>   Only this locale (default: every locale in the config)
   --background <css>  Override theme.background for this run (also clears per-scene backgrounds); "transparent" keeps alpha
@@ -66,7 +66,7 @@ async function main() {
 
   const cfg = await loadConfig(opt("config") ? resolve(process.cwd(), opt("config")!) : undefined);
 
-  // One-run overrides on top of the config and goldie.design.json (the
+  // One-run overrides on top of the config and appassets.design.json (the
   // studio's saved choices). Copy a value into the config to keep it.
   const font = opt("font");
   const fontSizeScale = opt("font-size-scale");

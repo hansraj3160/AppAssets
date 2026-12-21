@@ -39,7 +39,7 @@ import {
 } from "./studio-server/workspace.ts";
 
 /**
- * The studio's HTTP surface, shared by `goldie studio` (a static server over
+ * The studio's HTTP surface, shared by `appassets studio` (a static server over
  * the prebuilt studio/dist) and the Vite dev server (studio/vite.config.ts).
  *
  * Modular architecture:
@@ -186,7 +186,7 @@ export function createStudioRequestHandler(api: StudioApi): Handler {
         return sendFile(req, res, join(api.paths.webDir, "store.json"));
       }
       res.statusCode = 404;
-      res.end("No out/web/store.json. Run: goldie manifest");
+      res.end("No out/web/store.json. Run: appassets manifest");
       return;
     }
 

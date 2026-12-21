@@ -31,7 +31,7 @@ export type ExportOptions = {
 
 export type StudioApi = {
   paths: StudioPaths;
-  /** Command prefix that runs the goldie CLI, e.g. ["node", ".../dist/cli.js"]. */
+  /** Command prefix that runs the appassets CLI, e.g. ["node", ".../dist/cli.js"]. */
   cli: string[];
 };
 

@@ -1,28 +1,23 @@
-# goldie
+# AppAssets
 
 ## Branching and releases
 
-- All development happens on the `develop` branch. Base feature branches on `develop` and point PRs at `develop`, never at `main`.
-- `main` holds released code only. To release: merge `develop` into `main`, tag the version, and publish the package from `main`.
-- The GitHub default branch must stay `main` so `npx skills` installs the released version. Set PR bases to `develop` explicitly.
+- Work cleanly on feature branches and merge into `main` once reviewed, linted, and built.
+- `main` holds released code and production deployment targets.
 
 ## Testing local changes in another app repo
 
-Instead of `npx -y goldie@0 <cmd>`, run the CLI from source (no build step):
+Run the CLI directly from source (no build step needed under Bun):
 
 ```bash
-GOLDIE_CONFIG=$PWD/goldie/goldie.config.ts bun <goldie-repo>/src/cli.ts <cmd>
+APPASSETS_CONFIG=$PWD/appassets/appassets.config.ts bun <appassets-repo>/src/cli.ts <cmd>
 ```
 
-If the studio changed, run `bun run build:studio` first. For pre-publish verification, `bun run build && npm pack` in the goldie repo, then `npx -y <goldie-repo>/goldie-<version>.tgz <cmd>` from the app repo.
+If Studio (`studio/`) changed, run `bun run build:studio` first. For pre-publish package verification, run `bun run build && bun pm pack` (or `npm pack`) in the AppAssets repo, then test the packed tarball cleanly in a temporary prefix without legacy binaries.
 
 ## Bundled assets
 
-When adding an asset to `assets/` (fonts, bezel art, images), record its
-attribution: list it with source, copyright, and license in
-`assets/ATTRIBUTION.md`, and for fonts also add the copyright notice to
-`assets/fonts/OFL.txt`. Check that the file is covered by the `files` field in
-`package.json` so it ships with the npm package.
+When adding an asset to `assets/` (fonts, bezel art, 3D mockups, images), record its attribution: list it with source, copyright, and license in `assets/ATTRIBUTION.md`, and for fonts also add the copyright notice to `assets/fonts/OFL.txt`. Check that the file is covered by the `files` field in `package.json` so it ships with the package.
 
 ## References
 

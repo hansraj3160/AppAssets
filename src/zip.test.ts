@@ -14,7 +14,7 @@ describe("zip", () => {
   });
 
   test("zipDirs mirrors the directory layout with forward slashes", async () => {
-    const root = await mkdtemp(join(tmpdir(), "goldie-zip-"));
+    const root = await mkdtemp(join(tmpdir(), "appassets-zip-"));
     await mkdir(join(root, "screenshots", "iphone-6.9", "en-US"), { recursive: true });
     await writeFile(join(root, "screenshots", "iphone-6.9", "en-US", "1-home.png"), "png");
     await mkdir(join(root, "previews"), { recursive: true });
@@ -63,7 +63,7 @@ describe("zip", () => {
   });
 
   test("zipDirs includes extraEntries alongside scanned files", async () => {
-    const root = await mkdtemp(join(tmpdir(), "goldie-zip-extra-"));
+    const root = await mkdtemp(join(tmpdir(), "appassets-zip-extra-"));
     await mkdir(join(root, "screenshots"), { recursive: true });
     await writeFile(join(root, "screenshots", "test.png"), "test-png");
     const out = join(root, "export.zip");
@@ -86,7 +86,7 @@ describe("zip", () => {
   });
 
   test("zipDirs filters entries with custom filter function", async () => {
-    const root = await mkdtemp(join(tmpdir(), "goldie-zip-filter-"));
+    const root = await mkdtemp(join(tmpdir(), "appassets-zip-filter-"));
     await mkdir(join(root, "screenshots", "iphone-6.9"), { recursive: true });
     await mkdir(join(root, "screenshots", "pixel-10-pro"), { recursive: true });
     await writeFile(join(root, "screenshots", "iphone-6.9", "1.png"), "iphone");

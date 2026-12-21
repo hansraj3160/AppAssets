@@ -13,26 +13,19 @@ export function studioPaths(configPath: string): StudioPaths {
     configDir,
     outDir,
     webDir: join(outDir, "web"),
-    designFile: existsSync(join(configDir, "appassets.design.json"))
-      ? join(configDir, "appassets.design.json")
-      : existsSync(join(configDir, "goldie.design.json"))
-        ? join(configDir, "goldie.design.json")
-        : join(configDir, "appassets.design.json"), // mirrors designPath() in config.ts
+    designFile: join(configDir, "appassets.design.json"), // mirrors designPath() in config.ts
     exportZip: join(outDir, "export.zip"),
   };
 }
 
 /**
- * Returns all active config files in the project root directory
- * (both appassets.config.ts and goldie.config.ts if present) to keep them synchronized.
+ * Returns active config files in the project root directory.
  */
 export function getConfigPaths(paths: StudioPaths): string[] {
   const files = new Set<string>();
   if (existsSync(paths.configPath)) files.add(paths.configPath);
   const appassetsCfg = join(paths.configDir, "appassets.config.ts");
   if (existsSync(appassetsCfg)) files.add(appassetsCfg);
-  const goldieCfg = join(paths.configDir, "goldie.config.ts");
-  if (existsSync(goldieCfg)) files.add(goldieCfg);
   return Array.from(files);
 }
 

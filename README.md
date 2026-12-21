@@ -1,82 +1,85 @@
-# AppAssets: App Store screenshot generator for coding agents (and humans)
+# AppAssets: App Store & Google Play Screenshot Generator
 
-AppAssets makes App Store and Google Play screenshots, and App Store preview
-videos, for a mobile app.
-[argent](https://github.com/software-mansion/argent) replays flows on an iOS
-simulator or an Android emulator. AppAssets frames the captures with a device
-bezel, a background and a headline. It joins the clips into a preview video.
-It checks the result against the upload rules of the stores.
+AppAssets makes App Store and Google Play screenshots, promotional banners, and App Store preview videos for mobile apps.
 
-AppAssets is framework agnostic. It drives the app through the simulator or the
-emulator. It works the same for SwiftUI, UIKit, Jetpack Compose, Flutter,
-React Native and Kotlin Multiplatform apps.
+Use it in two ways:
+1. **Browser Editor (Zero Setup):** Open [AppAssets Studio](https://appassetstudio.com/) to import screenshots, customize 2D & 3D device frames, headlines, backgrounds, translations, badges, and export store-ready ZIP packages directly in your browser.
+2. **Local CLI Built from Source:** Run automated [argent](https://github.com/software-mansion/argent) UI flows against iOS simulators or Android emulators, composite screenshots with `@napi-rs/canvas`, join preview clips with `ffmpeg`, and launch AppAssets Studio locally.
 
-## Install
+AppAssets is framework agnostic — it works identically for SwiftUI, UIKit, Jetpack Compose, Flutter, React Native, and Kotlin Multiplatform apps.
 
-You need Node 20 or newer and ffmpeg on the PATH. App Store screenshots need
-macOS with iOS simulators (Xcode). Google Play screenshots need an Android
-emulator, which works on macOS, Linux and Windows. On Linux, argent needs
-[a few extra packages](https://github.com/software-mansion/argent#linux-host-extra-prerequisites-for-android-emulators)
-for Android emulators. On a Linux or Windows machine keep only `pixel-10-pro`
-in `devices`; `goldie doctor` says so when an iOS device is configured on a
-host that cannot run it.
+---
 
-Install the CLI:
+## Path 1: Browser Editor (`https://appassetstudio.com/`)
 
+1. Visit **[https://appassetstudio.com/](https://appassetstudio.com/)**.
+2. Drag and drop your app screenshots (or click **Import**).
+3. Pick **iPhone**, **iPad**, or **Android**, customize 2D or 3D Titanium frames, templates, backgrounds, typography, badges, and localized copy.
+4. Click **Export** to download your App Store & Google Play-ready ZIP archive.
+
+---
+
+## Path 2: Local CLI Built from Source
+
+### Prerequisites
+
+- [Bun](https://bun.sh/) `1.4.x` (and Node.js 20+ runtime compatibility)
+- `ffmpeg` on `PATH` (`brew install ffmpeg` on macOS, `apt install ffmpeg` on Linux, `winget install ffmpeg` on Windows)
+- **iOS captures:** macOS with Xcode & iOS Simulators
+- **Android captures:** Android Emulator AVD (`pixel-10-pro` / Pixel 9 Pro `1280 x 2856` hardware profile; Linux hosts also need [argent Linux emulator prerequisites](https://github.com/software-mansion/argent#linux-host-extra-prerequisites-for-android-emulators))
+
+### Build & Run from Source
+
+```bash
+git clone https://github.com/hansraj3160/AppAssets.git
+cd AppAssets
+bun install
+bun run build
 ```
-npm i -g goldie
+
+Run directly with Bun or link the compiled `appassets` CLI locally:
+
+```bash
+# Option A: Link the compiled `appassets` binary globally on your machine
+npm link
+appassets --help
+
+# Option B: Run straight from the source checkout
+APPASSETS_CONFIG=/path/to/appassets.config.ts bun run src/cli.ts studio
 ```
 
-Add the skill to your coding agent:
+### Add the Coding Agent Skill
 
-```
-npx skills add kacperkapusciak/goldie            # Cursor, Codex, any agent
-
-/plugin marketplace add kacperkapusciak/goldie   # Claude Code
-/plugin install goldie@goldie
-```
-
-The skill works with all agents that support the skills format.
-
-## Use with a coding agent
+Point your agent directly at the local `skills/appassets` directory inside your AppAssets checkout (or copy/symlink `skills/appassets` into your agent's workspace skills folder, e.g. `.claude/skills/appassets`).
 
 Ask from your app repo:
 
-```
-create app store screenshots using goldie
-```
-
-The agent asks which stores to target. It explores the app, writes the flows
-and the config, and opens the studio. Follow-ups such as `use a dark
-background` edit the same files.
-
-## Use by hand
-
-Copy `goldie.config.example.ts` to `goldie.config.ts`. Point its scenes at
-argent flows in `.argent/flows`. Then run:
-
-```
-goldie doctor     Check tools, simulators and flows
-goldie all        Capture, frame, render the preview and verify
-goldie studio     Preview and tweak the assets in the browser
+```text
+create app store screenshots using appassets
 ```
 
-The output goes to `out/screenshots/<device>/<locale>/` and
-`out/previews/<device>/<locale>/`. The iPhone gets 1320 x 2868 screenshots
-and an 886 x 1920 H.264 preview. Google Play gets 1080 x 1920 screenshots.
-A preview must run 15 to 30 seconds.
+---
+
+## Workflow by Hand
+
+Copy `appassets.config.example.ts` to `appassets.config.ts`. Point its scenes at argent flows in `.argent/flows`. Then run:
+
+```bash
+appassets doctor     # Check tools, simulators/emulators, and flows
+appassets all        # Capture, frame, render preview video, manifest, and verify
+appassets studio     # Preview and customize assets in the browser
+```
+
+Outputs are written under `out/screenshots/<device>/<locale>/` and `out/previews/<device>/<locale>/`:
+- **iPhone:** `1320 x 2868` rendered base PNGs (packaged into App Store Connect `1206 x 2622` 6.3" slots in export ZIP) and `886 x 1920` H.264 preview video (`15–30s`).
+- **iPad (`ipad-13`):** `2064 x 2752` PNGs and `1200 x 1600` preview video.
+- **Google Play (`pixel-10-pro`):** `1080 x 1920` PNGs and portrait `1080 x 2400` promo video.
+
+---
 
 ## Google Play
 
-The `pixel-10-pro` device key renders Google Play phone screenshots
-(1080 x 1920) from the same scenes. The example config already lists this
-key. Remove it from `devices` for an iOS-only run. Argent flows also replay
-on Android, so the scene flows are shared. A flow works on both platforms
-when its selectors match. The captures come from an Android emulator. Its
-AVD must use the Pixel 10 Pro or the Pixel 9 Pro hardware profile (both have
-a 1280 x 2856 screen). goldie reuses a running emulator that matches, or
-boots the AVD itself. Create the AVD from either device definition
-(Android Studio > Device Manager). Then add the build to the config:
+The `pixel-10-pro` device key renders Google Play phone screenshots (`1080 x 1920`) from the same scenes and argent flows. Reuse a running emulator or let `appassets` boot an AVD matching the Pixel 10 Pro / Pixel 9 Pro screen (`1280 x 2856`):
 
 ```ts
 devices: ["iphone-6.9", "pixel-10-pro"],
@@ -86,41 +89,31 @@ android: {
 },
 ```
 
-goldie frames Android tiles with the bundled Pixel 10 Pro bezel. The `frame`
-variant is iPhone art, so it does not apply to them. `android.frame` swaps
-in your own art and its geometry. The Play Store promo video is a YouTube
-link, so `preview` and `all` record the preview scene on the emulator and
-render a portrait video for you to post on YouTube yourself. Apple's 15-30
-second window does not apply to it.
+`appassets` frames Android tiles with the bundled Pixel 10 Pro bezel (override via `android.frame`).
 
-## Design
+---
 
-https://github.com/user-attachments/assets/d6171a90-8fc1-437b-a574-5a8547068a3c
+## Design & Framing
 
-The studio switches devices, backgrounds, templates, bezel, fonts and
-per-tile copy. It saves the choices to `goldie.design.json`, so the CLI
-renders the same result. The config also takes:
+Studio saves edits to `appassets.design.json` beside `appassets.config.ts`, keeping CLI exports and Studio previews identical. Supported config highlights:
 
-- `frame`: `17-pro-blue`, `17-pro-silver`, `17-pro-orange`, or a custom
-  bezel image; `theme.screenOnly: true` removes it.
-- `theme.template`: `editorial`, `showcase`, `magazine`, `storyboard`,
-  `dynamic`, or your own layout sequence from `classic`, `copy-below`, `hero`,
-  `offset`, `tilt`, `tilt-right`, `duo`, `duo-tilt`, `panorama`,
-  `panorama-duo`, `minimal`.
-- `theme.fontFamily`: a CSS font stack. Merriweather, DM Mono, Lato, DM Sans,
-  Montserrat and Noto Sans SC (Simplified Chinese) are bundled.
-- `decorations`: badges or images layered behind the device.
+- **`frame`:** 2D finishes (`17-pro-silver`, `17-pro-blue`, `17-pro-orange`), **3D perspective titanium mockups** (`17-pro-3d-titanium`, `17-pro-3d-titanium-left`), or a custom transparent bezel PNG; `theme.screenOnly: true` renders bare screens with soft shadows.
+- **`theme.template`:** `editorial`, `showcase`, `magazine`, `storyboard`, `dynamic`, `app-launch`, `trio-flow`, `showcase-pro`, or a custom layout array from `src/layouts.ts`.
+- **`theme.fontFamily`:** System stack or bundled WOFF2 / CJK fonts (`Merriweather`, `DM Mono`, `Lato`, `DM Sans`, `Montserrat`, `Noto Sans SC`).
+- **`decorations`:** Corner badges or custom PNG sticker layers behind/over tiles.
 
-## Remarks
+---
 
-- Use a Release build. Debug builds paint LogBox banners into the captures.
-- Flows fail when the app changes. Ask the coding agent to repair them, or
-  re-record them with argent.
+## Environment Variables
 
-## Sponsored by Software Mansion
+- `APPASSETS_CONFIG` — Path to `appassets.config.ts` (defaults to `./appassets.config.ts`)
+- `APPASSETS_ARGENT_BIN` — Explicit path to the `argent` CLI executable (defaults to bundled `@swmansion/argent`)
+- `APPASSETS_FONT_CDN_BASE` / `APPASSETS_FONT_CACHE_DIR` — Optional CJK font CDN base URL and disk cache folder
+- `GEMINI_API_KEY` — Optional key enabling Studio AI marketing copy generation
 
-goldie is sponsored by [Software Mansion](https://swmansion.com), the
-software agency that created [Argent](https://github.com/software-mansion/argent).
-You can [hire Software Mansion](https://swmansion.com/contact) for your next project.
+---
 
-<a href="https://swmansion.com"><img src="assets/software-mansion-logo-positive-s-left-top@1x.png" alt="Software Mansion" width="200" /></a>
+## Remarks & Dependencies
+
+- Use Release builds for captures. Debug builds often display LogBox/dev banners on screenshots.
+- Built on top of [`@swmansion/argent`](https://github.com/software-mansion/argent) for deterministic iOS/Android flow automation. See `LICENSE` and `assets/ATTRIBUTION.md` for copyright, CC BY 4.0 bezel frame credits, and OFL 1.1 font licenses.

@@ -78,8 +78,8 @@ function createMockResponse() {
 
 describe("End-to-End Production Dogfooding Workflow", () => {
   test("executes complete lifecycle: empty state -> upload -> customize -> audit 100% -> store export ZIP", async () => {
-    const tmp = await mkdtemp(join(tmpdir(), "goldie-e2e-"));
-    const configPath = join(tmp, "goldie.config.ts");
+    const tmp = await mkdtemp(join(tmpdir(), "appassets-e2e-"));
+    const configPath = join(tmp, "appassets.config.ts");
     const paths = studioPaths(configPath);
 
     await mkdir(paths.webDir, { recursive: true });
@@ -163,7 +163,7 @@ export default {
     const importResJson = JSON.parse(importRes.getBody());
     expect(importResJson.imported).toBe(4);
 
-    // Populate framed screenshots directory that goldie frame outputs
+    // Populate framed screenshots directory that appassets frame outputs
     const screensDir = join(paths.outDir, "screenshots");
     await mkdir(join(screensDir, "iphone-6.9", "en-US"), { recursive: true });
     await mkdir(join(screensDir, "pixel-10-pro", "en-US"), { recursive: true });

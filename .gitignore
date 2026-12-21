@@ -9,10 +9,8 @@ studio/dist
 !.env.example
 .env.local
 
-# App-specific config; copy goldie.config.example.ts
+# App-specific config; copy appassets.config.example.ts
 appassets.config.ts
-goldie.config.ts
-goldie.design.json
 appassets.design.json
 aws.txt
 

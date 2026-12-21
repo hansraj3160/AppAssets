@@ -71,9 +71,7 @@ biome.json
 *.pem
 aws.txt
 appassets.config.ts
-goldie.config.ts
 appassets.design.json
-goldie.design.json
 .firebase
 .firebaserc
 firebase.json

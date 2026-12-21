@@ -22,8 +22,7 @@ export function SidebarSection({
   const storageKey = `appassets_sidebar_section_${id}`;
   const [isOpen, setIsOpen] = useState(() => {
     try {
-      const saved =
-        localStorage.getItem(storageKey) ?? localStorage.getItem(`goldie_sidebar_section_${id}`);
+      const saved = localStorage.getItem(storageKey);
       return saved !== null ? saved === "true" : defaultOpen;
     } catch {
       return defaultOpen;

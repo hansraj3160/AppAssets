@@ -60,12 +60,12 @@ export function ExportPanel({
       setStage("Creating App Store & Google Play ZIP package...");
       return;
     }
-    if (text.includes("$ appassets preview") || text.includes("$ goldie preview")) {
+    if (text.includes("$ appassets preview")) {
       setProgress(60);
       setStage("Processing preview videos...");
       return;
     }
-    if (text.includes("$ appassets frame") || text.includes("$ goldie frame")) {
+    if (text.includes("$ appassets frame")) {
       const frameMatches = text.match(/frame\s+[\w-]+/g);
       const count = frameMatches ? frameMatches.length : 1;
       setProgress(Math.min(50, 15 + count * 8));

@@ -25,7 +25,7 @@ import { DEVICES, type DeviceKey } from "./specs.ts";
 
 export { type Decoration, isRtlLocale, type Locale, type Theme };
 
-/** Bezel art bundled in goldie's own assets/, one PNG per variant. */
+/** Bezel art bundled in AppAssets' own assets/, one PNG per variant. */
 export const FRAME_VARIANTS = [
   "17-pro-silver",
   "17-pro-blue",
@@ -39,7 +39,7 @@ export type FrameVariant = (typeof FRAME_VARIANTS)[number];
 export type ScreenshotScene = {
   kind: "screenshot";
   id: string;
-  /** Flow in the app's `.argent/flows`: a name ("home") or a path under it ("goldie/home.yaml"). Its final step captures the screenshot. */
+  /** Flow in the app's `.argent/flows`: a name ("home") or a path under it ("appassets/home.yaml"). Its final step captures the screenshot. */
   flow: string;
   /** Headline per locale. */
   headline: Record<Locale, string>;
@@ -153,9 +153,6 @@ export type AppAssetsConfig = {
   scenes: Scene[];
 };
 
-/** Backward-compatible alias for AppAssetsConfig */
-export type GoldieConfig = AppAssetsConfig;
-
 export type LoadedConfig = AppAssetsConfig & {
   /** Directory the config file lives in; every relative path resolves against it. */
   root: string;
@@ -165,7 +162,7 @@ export type LoadedConfig = AppAssetsConfig & {
   flowsDir: string;
   outDir: string;
   /**
-   * The studio's per-scene layout overrides (appassets.design.json or goldie.design.json). Kept apart
+   * The studio's per-scene layout overrides (appassets.design.json). Kept apart
    * from the scenes so the manifest reports only the config's own layouts;
    * baked into `scene.layout` they would outrank every later template choice.
    */
@@ -173,16 +170,14 @@ export type LoadedConfig = AppAssetsConfig & {
 };
 
 /**
- * Default config path: the APPASSETS_CONFIG / GOLDIE_CONFIG env var when set, else
- * ./appassets.config.ts (or legacy ./goldie.config.ts).
+ * Default config path: the APPASSETS_CONFIG env var when set, else
+ * ./appassets.config.ts.
  */
 export function defaultConfigPath(): string {
-  if (process.env.APPASSETS_CONFIG || process.env.GOLDIE_CONFIG) {
-    return resolve((process.env.APPASSETS_CONFIG || process.env.GOLDIE_CONFIG)!);
+  if (process.env.APPASSETS_CONFIG) {
+    return resolve(process.env.APPASSETS_CONFIG);
   }
-  const appAssetsConfig = resolve(process.cwd(), "appassets.config.ts");
-  if (existsSync(appAssetsConfig)) return appAssetsConfig;
-  return resolve(process.cwd(), "goldie.config.ts");
+  return resolve(process.cwd(), "appassets.config.ts");
 }
 
 /**
@@ -207,30 +202,9 @@ async function importConfig(path: string): Promise<any> {
 export async function loadConfig(path = defaultConfigPath()): Promise<LoadedConfig> {
   if (!existsSync(path)) throw new Error(`No config at ${path}`);
   const mod = await importConfig(path);
-  let cfg: AppAssetsConfig = mod.default ?? mod.config;
+  const cfg: AppAssetsConfig = mod.default ?? mod.config;
   if (!cfg) throw new Error(`${path} has no default export`);
   const root = dirname(path);
-
-  // If scenes are empty, check companion config (e.g. appassets.config.ts vs goldie.config.ts)
-  // to avoid config shadowing when migrating or running with both files present.
-  if (!cfg.scenes || cfg.scenes.length === 0) {
-    const companionPath = path.endsWith("appassets.config.ts")
-      ? resolve(root, "goldie.config.ts")
-      : path.endsWith("goldie.config.ts")
-        ? resolve(root, "appassets.config.ts")
-        : null;
-    if (companionPath && existsSync(companionPath)) {
-      try {
-        const compMod = await importConfig(companionPath);
-        const compCfg: AppAssetsConfig = compMod.default ?? compMod.config;
-        if (compCfg?.scenes && compCfg.scenes.length > 0) {
-          cfg = { ...cfg, scenes: compCfg.scenes };
-        }
-      } catch {
-        // Ignore companion loading errors
-      }
-    }
-  }
 
   const loaded: LoadedConfig = {
     ...cfg,
@@ -252,7 +226,7 @@ export async function loadConfig(path = defaultConfigPath()): Promise<LoadedConf
 
 /**
  * Design choices made in the studio, kept next to the config as
- * goldie.design.json so they survive a reload and apply to CLI runs too.
+ * appassets.design.json so they survive a reload and apply to CLI runs too.
  * Every field is optional; a missing one leaves the config's value alone.
  */
 export type DesignOverrides = {
@@ -320,12 +294,7 @@ export type SceneCopy = {
 
 /** Path of the design sidecar for a config file. */
 export function designPath(configPath: string): string {
-  const dir = dirname(configPath);
-  const appAssetsDesign = resolve(dir, "appassets.design.json");
-  if (existsSync(appAssetsDesign)) return appAssetsDesign;
-  const legacyDesign = resolve(dir, "goldie.design.json");
-  if (existsSync(legacyDesign)) return legacyDesign;
-  return appAssetsDesign;
+  return resolve(dirname(configPath), "appassets.design.json");
 }
 
 export function readDesign(configPath: string): DesignOverrides {
@@ -593,11 +562,11 @@ export function resolveCopyColors(
   return { headlineColor: resolvedHeadline, subheadColor: resolvedSubhead };
 }
 
-const GOLDIE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const APPASSETS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Absolute path to a bundled bezel variant's PNG. */
 export function variantFramePath(variant: FrameVariant): string {
-  return resolve(GOLDIE_ROOT, "assets", `${variant}.png`);
+  return resolve(APPASSETS_ROOT, "assets", `${variant}.png`);
 }
 
 /** Absolute path to the bezel PNG the config selects. */
@@ -628,7 +597,7 @@ export function deviceFrame(
   deviceKey: DeviceKey,
 ): { image: string; geom: FrameGeometry } {
   if (DEVICES[deviceKey].platform === "ipad") {
-    return { image: resolve(GOLDIE_ROOT, "assets", IPAD_FRAME.file), geom: IPAD_FRAME.geom };
+    return { image: resolve(APPASSETS_ROOT, "assets", IPAD_FRAME.file), geom: IPAD_FRAME.geom };
   }
   if (DEVICES[deviceKey].platform !== "android") {
     const geom = "variant" in cfg.frame ? frameGeometryForVariant(cfg.frame.variant) : FRAME;
@@ -640,7 +609,7 @@ export function deviceFrame(
     if (!existsSync(image)) throw new Error(`Frame image not found: ${image}`);
     return { image, geom: custom };
   }
-  return { image: resolve(GOLDIE_ROOT, "assets", ANDROID_FRAME.file), geom: ANDROID_FRAME.geom };
+  return { image: resolve(APPASSETS_ROOT, "assets", ANDROID_FRAME.file), geom: ANDROID_FRAME.geom };
 }
 
 /**

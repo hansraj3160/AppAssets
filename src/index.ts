@@ -1,8 +1,8 @@
 export type { CaptureManifest } from "./capture.ts";
 export { capture } from "./capture.ts";
 export type {
+  AppAssetsConfig,
   Decoration,
-  GoldieConfig,
   PreviewScene,
   Scene,
   ScreenshotScene,

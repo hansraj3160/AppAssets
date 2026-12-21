@@ -10,8 +10,8 @@ import { dirname, join } from "node:path";
 
 /** Prefer the pinned dependency over whatever happens to be on PATH. */
 function resolveBin(): string {
-  if (process.env.APPASSETS_ARGENT_BIN || process.env.GOLDIE_ARGENT_BIN) {
-    return (process.env.APPASSETS_ARGENT_BIN || process.env.GOLDIE_ARGENT_BIN)!;
+  if (process.env.APPASSETS_ARGENT_BIN) {
+    return process.env.APPASSETS_ARGENT_BIN;
   }
   try {
     const require = createRequire(import.meta.url);
@@ -19,7 +19,7 @@ function resolveBin(): string {
     const pkg = require(pkgPath) as { bin?: Record<string, string> };
     if (pkg.bin?.argent) return join(dirname(pkgPath), pkg.bin.argent);
   } catch {
-    /* not installed next to goldie; fall back to PATH */
+    /* not installed next to appassets; fall back to PATH */
   }
   // npm installs a `.cmd` shim on Windows; spawn finds it only by full name.
   return process.platform === "win32" ? "argent.cmd" : "argent";
@@ -30,7 +30,7 @@ const BIN = resolveBin();
 /**
  * The pinned bin is a JS entry point. A shebang makes it directly spawnable on
  * macOS and Linux, but Windows has no shebang support, so run it through the
- * node that runs goldie. This also skips the PATH lookup everywhere.
+ * node that runs appassets. This also skips the PATH lookup everywhere.
  */
 const RUNNER: [string, string[]] = /\.[cm]?js$/.test(BIN) ? [process.execPath, [BIN]] : [BIN, []];
 

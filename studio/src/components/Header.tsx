@@ -208,17 +208,17 @@ export function Header({
       setExportStage("Packaging App Store & Google Play ZIP package...");
       return;
     }
-    if (text.includes("$ appassets manifest") || text.includes("$ goldie manifest")) {
+    if (text.includes("$ appassets manifest")) {
       setExportProgress(75);
       setExportStage("Updating store manifest metadata...");
       return;
     }
-    if (text.includes("$ appassets preview") || text.includes("$ goldie preview")) {
+    if (text.includes("$ appassets preview")) {
       setExportProgress(55);
       setExportStage("Checking preview video clips...");
       return;
     }
-    if (text.includes("$ appassets frame") || text.includes("$ goldie frame")) {
+    if (text.includes("$ appassets frame")) {
       const frameMatches = text.match(/frame\s+[\w-]+/g);
       const count = frameMatches ? frameMatches.length : 1;
       setExportProgress(Math.min(50, 15 + count * 8));

@@ -1,7 +1,7 @@
 # appassets.config.ts
 
 One file holds everything app-specific. It exports an `AppAssetsConfig` (type from
-`$APPASSETS/src/config.ts`; `GoldieConfig` is also exported as a backward-compatible alias). Every relative path in it resolves against the config
+`$APPASSETS_ROOT/src/config.ts`). Every relative path in it resolves against the config
 file itself, and `out/` is created next to it. Scene flows are the exception:
 they are argent flow names resolved against `flowsDir`, which defaults to
 `.argent/flows` inside `appRoot`.
@@ -24,11 +24,11 @@ const config: AppAssetsConfig = {
   // their selectors match. The emulator must already be running.
   // android: { appPath: "/path/to/app-release.apk", applicationId: "com.example.app" },
 
-  devices: ["iphone-6.9"],       // keys from $GOLDIE/src/specs.ts; "pixel-10-pro" for Google Play
+  devices: ["iphone-6.9"],       // keys from $APPASSETS_ROOT/src/specs.ts; "pixel-10-pro" for Google Play
   locales: ["en-US"],
   appearance: "light",           // simulator appearance for every capture
 
-  // Bundled bezels: "17-pro-silver" | "17-pro-blue" | "17-pro-orange".
+  // Bundled bezels: "17-pro-silver" | "17-pro-blue" | "17-pro-orange" | "17-pro-3d-titanium" | "17-pro-3d-titanium-left".
   // Pick the finish that contrasts with the background. iPhone art: the
   // android device is framed with the bundled Pixel 10 Pro bezel instead.
   frame: { variant: "17-pro-blue" },
@@ -40,7 +40,7 @@ const config: AppAssetsConfig = {
     headlineColor: "#0E1B2A",    // must contrast with the background;
     subheadColor: "#5A6A7D",     // light text on a dark background and vice versa
     // The system stack, or a bundled typeface named first: "Merriweather",
-    // "DM Mono", "Lato", "DM Sans", "Montserrat" (files in $GOLDIE/assets/fonts).
+    // "DM Mono", "Lato", "DM Sans", "Montserrat" (files in $APPASSETS_ROOT/assets/fonts).
     fontFamily: '-apple-system, "SF Pro Display", system-ui, sans-serif',
     copyHeightRatio: 0.24,       // fraction of frame height reserved for copy (classic layout)
     deviceWidthRatio: 0.84,      // fraction of frame width the bezel occupies (classic layout)
@@ -99,7 +99,7 @@ const config: AppAssetsConfig = {
 export default config;
 ```
 
-Import the type with an absolute path to the goldie checkout, since the config
+Import the type with an absolute path to the AppAssets checkout (or via `$APPASSETS_ROOT/src/config.ts`), since the config
 lives in the app repo.
 
 ## Templates and layouts
@@ -121,7 +121,7 @@ Precedence per scene: `scenes[].layout`, then the template's entry, then
 `theme.layout`, then `classic`. Default to `editorial` for a 4 to 5 scene
 strip, or write a sequence when the user describes the rhythm they want
 ("start with a panorama, then tilt the rest"). Layout keys, from
-`$GOLDIE/src/layouts.ts`:
+`$APPASSETS_ROOT/src/layouts.ts`:
 
 | Key | Composition | Needs |
 |---|---|---|
@@ -174,5 +174,5 @@ applies to every tile, `scenes[].decorations` to one; both stack.
 | 6.9" preview | 886x1920 H.264 30fps AAC, 15 to 30 s | `out/previews/iphone-6.9/<locale>/` |
 | Play phone screenshots | 1080x1920 PNG, no alpha | `out/screenshots/pixel-10-pro/<locale>/` |
 
-`appassets verify` (or `goldie verify`) checks the finished files against these with `sips` and
+`appassets verify` checks the finished files against these with `sips` and
 `ffprobe` and fails on any mismatch.

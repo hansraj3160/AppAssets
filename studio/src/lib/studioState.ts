@@ -27,7 +27,7 @@ export type Screen =
 /** How long the design must sit still before it is written to disk. */
 export const SAVE_DEBOUNCE_MS = 500;
 
-/** Everything the undo stack tracks: the design choices saved to goldie.design.json. */
+/** Everything the undo stack tracks: the design choices saved to appassets.design.json. */
 export type DesignState = {
   background: string;
   frame: string;
@@ -220,12 +220,10 @@ export function filterSceneRecord<T>(
 }
 
 const storageKey = (appName: string) => `appassets-studio:${appName}`;
-const legacyStorageKey = (appName: string) => `goldie-studio:${appName}`;
 
 export function loadView(appName: string): SavedView {
   try {
-    const raw =
-      localStorage.getItem(storageKey(appName)) || localStorage.getItem(legacyStorageKey(appName));
+    const raw = localStorage.getItem(storageKey(appName));
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === "object" ? (parsed as SavedView) : {};
   } catch {

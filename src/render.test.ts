@@ -26,11 +26,11 @@ describe("formatFfmpegConcatList", () => {
 
   test("normalizes Windows backslashes to forward slashes", () => {
     const windowsPaths = [
-      "C:\\Users\\admin\\app\\.goldie\\raw\\iphone-6.9\\01-intro.mp4",
+      "C:\\Users\\admin\\app\\.appassets\\raw\\iphone-6.9\\01-intro.mp4",
       "D:\\data\\app\\clips\\02-feed.mp4",
     ];
     expect(formatFfmpegConcatList(windowsPaths)).toBe(
-      "file 'C:/Users/admin/app/.goldie/raw/iphone-6.9/01-intro.mp4'\nfile 'D:/data/app/clips/02-feed.mp4'",
+      "file 'C:/Users/admin/app/.appassets/raw/iphone-6.9/01-intro.mp4'\nfile 'D:/data/app/clips/02-feed.mp4'",
     );
   });
 
@@ -309,7 +309,7 @@ describe("modern background rendering system", () => {
   });
 
   test("renderScreenshots composites 3D titanium frame with warped screen and masked Dynamic Island", async () => {
-    const root = await mkdtemp(join(tmpdir(), "goldie-3d-render-"));
+    const root = await mkdtemp(join(tmpdir(), "appassets-3d-render-"));
     const outDir = join(root, "out");
     try {
       const rawDir = join(outDir, "raw", "iphone-6.9");
@@ -332,7 +332,7 @@ describe("modern background rendering system", () => {
       const cfg: any = {
         root,
         outDir,
-        configPath: join(root, "goldie.config.ts"),
+        configPath: join(root, "appassets.config.ts"),
         flowsDir: join(root, "flows"),
         appRoot: root,
         appPath: root,

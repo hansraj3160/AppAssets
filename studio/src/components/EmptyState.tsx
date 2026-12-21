@@ -146,17 +146,15 @@ export function EmptyState({
       } else {
         if (result.targetPlatform && result.targetDevice) {
           const app = appName || "";
-          const key1 = `appassets-studio:${app}`;
-          const key2 = `goldie-studio:${app}`;
-          const current = localStorage.getItem(key1) || localStorage.getItem(key2);
+          const key = `appassets-studio:${app}`;
+          const current = localStorage.getItem(key);
           const parsed = current ? JSON.parse(current) : {};
           const updated = JSON.stringify({
             ...parsed,
             platform: result.targetPlatform,
             device: result.targetDevice,
           });
-          localStorage.setItem(key1, updated);
-          localStorage.setItem(key2, updated);
+          localStorage.setItem(key, updated);
         }
         if (studioActions) {
           studioActions.toast(toastMsg);

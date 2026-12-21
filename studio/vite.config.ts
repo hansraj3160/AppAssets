@@ -30,14 +30,11 @@ const SRC_DIR = resolve(import.meta.dirname, "src");
 const APPASSETS_ROOT = resolve(import.meta.dirname, "..");
 const STUDIO_PUBLIC = resolve(import.meta.dirname, "public");
 
-// APPASSETS_CONFIG / GOLDIE_CONFIG points at a config outside this repo; out/ and the design
+// APPASSETS_CONFIG points at a config outside this repo; out/ and the design
 // sidecar live next to it.
-const CONFIG =
-  process.env.APPASSETS_CONFIG || process.env.GOLDIE_CONFIG
-    ? resolve((process.env.APPASSETS_CONFIG || process.env.GOLDIE_CONFIG)!)
-    : existsSync(join(APPASSETS_ROOT, "appassets.config.ts"))
-      ? join(APPASSETS_ROOT, "appassets.config.ts")
-      : join(APPASSETS_ROOT, "goldie.config.ts");
+const CONFIG = process.env.APPASSETS_CONFIG
+  ? resolve(process.env.APPASSETS_CONFIG)
+  : join(APPASSETS_ROOT, "appassets.config.ts");
 const PATHS = studioPaths(CONFIG);
 
 /**
