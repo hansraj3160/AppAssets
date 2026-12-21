@@ -13,6 +13,7 @@ import {
   type DeviceCaptures,
   type DeviceEntry,
   fontKey,
+  type SceneCallout,
   type SceneCopy,
   type SceneTransform,
   type StoreManifest,
@@ -96,6 +97,9 @@ export interface StripProps {
   onApplyTransformAll?: (transform: SceneTransform) => void;
   sceneBadges?: Record<string, BadgeConfig>;
   onSceneBadge?: (sceneId: string, badge: BadgeConfig | undefined) => void;
+  sceneCallouts?: Record<string, SceneCallout[]>;
+  onSceneCallouts?: (calloutKey: string, callouts: SceneCallout[]) => void;
+  onMoveCallout?: (calloutKey: string, index: number, x: number, y: number) => void;
   copy: Record<string, SceneCopy>;
   onCopy: (sceneId: string, field: "headline" | "subhead", text: string) => void;
   order: string[];
@@ -291,6 +295,12 @@ export async function downloadSingleScreenshot({
   }
   if (sceneTransform?.rotate !== undefined) {
     params.set("sceneRotate", String(sceneTransform.rotate));
+  }
+  if (sceneTransform?.offsetX !== undefined) {
+    params.set("sceneOffsetX", String(sceneTransform.offsetX));
+  }
+  if (sceneTransform?.offsetY !== undefined) {
+    params.set("sceneOffsetY", String(sceneTransform.offsetY));
   }
 
   trackScreenshotGeneration("started", { device, scene_id: sceneId });

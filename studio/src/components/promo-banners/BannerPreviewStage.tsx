@@ -1,7 +1,7 @@
 import { Image as ImageIcon, Palette, RotateCcw, ShieldCheck, Sparkles, Tag, Type } from "lucide-react";
 import type React from "react";
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { frameGeometryForVariant } from "../../../../src/frame";
+import { FRAME, frameGeometryForVariant } from "../../../../src/frame";
 import { type Quad2D, quadToCssMatrix3d } from "../../../../src/perspective";
 import type { DeviceCaptures, DeviceEntry } from "../../manifest";
 type ScreenshotCapture = DeviceCaptures["screenshots"][number];
@@ -179,6 +179,58 @@ function Phone3dMockup({
   );
 }
 
+function Phone2dFrameMockup({
+  capture,
+  alt,
+  variant = "17-pro-silver",
+}: {
+  capture?: ScreenshotCapture;
+  alt: string;
+  variant?: string;
+}) {
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+  return (
+    <div className="relative h-full w-full select-none">
+      <div
+        style={{
+          position: "absolute",
+          left: pct(FRAME.screen.x, FRAME.width),
+          top: pct(FRAME.screen.y, FRAME.height),
+          width: pct(FRAME.screen.width, FRAME.width),
+          height: pct(FRAME.screen.height, FRAME.height),
+          borderRadius: `${(FRAME.screenRadius / FRAME.width) * 100}% / ${(FRAME.screenRadius / FRAME.height) * 100}%`,
+          overflow: "hidden",
+          background: "#000",
+          zIndex: 1,
+        }}
+      >
+        {capture ? (
+          <img
+            src={`/${capture.url}`}
+            alt={alt}
+            draggable={false}
+            className="block h-full w-full object-cover object-top select-none"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-xs text-white/60">
+            No Screenshot
+          </div>
+        )}
+      </div>
+      <img
+        src={`/frames/${variant}.png`}
+        alt={alt}
+        draggable={false}
+        className="pointer-events-none relative z-10 h-full w-full object-contain"
+        style={{
+          filter:
+            "drop-shadow(0 12px 22px rgba(0, 0, 0, 0.36)) drop-shadow(0 24px 40px rgba(0, 0, 0, 0.24))",
+        }}
+      />
+    </div>
+  );
+}
+
 function PhoneMockupCard({
   entry,
   capture,
@@ -207,18 +259,19 @@ function PhoneMockupCard({
         : "17-pro-3d-titanium";
 
   const is3d = mockupStyle === "3d";
+  const is2dFrame = mockupStyle === "screen";
   const aspect = is3d
     ? `${geom3d.width} / ${geom3d.height}`
-    : `${entry ? entry.width : spec.screenshot.width} / ${entry ? entry.height : spec.screenshot.height}`;
+    : is2dFrame
+      ? `${FRAME.width} / ${FRAME.height}`
+      : `${entry ? entry.width : spec.screenshot.width} / ${entry ? entry.height : spec.screenshot.height}`;
 
   return (
     <div
       className={`relative shrink-0 select-none ${
-        is3d
+        is3d || is2dFrame
           ? "overflow-visible"
-          : mockupStyle === "card"
-            ? "overflow-hidden rounded-2xl border border-white/25"
-            : "overflow-hidden rounded-[22px]"
+          : "overflow-hidden rounded-2xl border border-white/25"
       } ${extraClasses}`}
       style={{
         aspectRatio: aspect,
@@ -231,26 +284,12 @@ function PhoneMockupCard({
           variant={resolved3dVariant}
           alt={entry?.sceneId || "3D Screenshot"}
         />
-      ) : mockupStyle === "screen" && capture ? (
-        <div className="relative h-full w-full rounded-[22px] overflow-hidden bg-neutral-950 p-[2.5px] ring-1 ring-white/25">
-          <div className="relative h-full w-full rounded-[20px] overflow-hidden bg-neutral-900">
-            <img
-              src={`/${capture.url}`}
-              alt={entry?.sceneId || "Screenshot"}
-              className="h-full w-full object-cover object-top select-none"
-              draggable={false}
-            />
-            <div className="absolute top-[2.2%] left-1/2 -translate-x-1/2 h-[3%] w-[28%] bg-black rounded-full shadow-xs border border-neutral-800/80 z-20 pointer-events-none" />
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 30%, transparent 60%)",
-              }}
-            />
-            <div className="absolute bottom-[1.8%] left-1/2 -translate-x-1/2 h-[0.7%] w-[36%] bg-white/40 rounded-full z-20 pointer-events-none" />
-          </div>
-        </div>
+      ) : is2dFrame ? (
+        <Phone2dFrameMockup
+          capture={capture}
+          alt={entry?.sceneId || "2D Screenshot"}
+          variant="17-pro-silver"
+        />
       ) : entry ? (
         entry.render(false)
       ) : capture ? (
@@ -1170,7 +1209,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         frame3d={frame3d}
                         slot="center"
                         extraClasses={
-                          mockupStyle === "3d" && frame3d !== "auto"
+                          mockupStyle === "3d" || mockupStyle === "screen"
                             ? "h-full"
                             : "h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.65)]"
                         }

@@ -553,8 +553,18 @@ describe("modern background rendering system", () => {
             kind: "screenshot",
             id: "home",
             flow: "home",
-            transform: { scale: 0.8, rotate: 12 },
+            transform: { scale: 0.8, rotate: 12, offsetX: 0.08, offsetY: -0.05 },
             headline: { "en-US": "Rotated 3D" },
+            decorations: [
+              {
+                kind: "callout",
+                text: { "en-US": "Instant Sync" },
+                icon: "✨",
+                x: 0.5,
+                y: 0.35,
+                pointerDirection: "bottom",
+              },
+            ],
           },
         ],
       };

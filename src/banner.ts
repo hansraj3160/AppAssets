@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createCanvas, type Image, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
 import { backgroundLuminance, isScreenshot, type LoadedConfig, variantFramePath } from "./config.ts";
-import { frameGeometryForVariant } from "./frame.ts";
+import { FRAME, frameGeometryForVariant } from "./frame.ts";
 import type { Quad2D } from "./perspective.ts";
 import { drawWarpedCapture, paint, wrapLines } from "./render.ts";
 import type { DeviceKey } from "./specs.ts";
@@ -296,6 +296,75 @@ function draw3dPhoneMockup(
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+/**
+ * Draws a real 2D iPhone hardware bezel PNG (`17-pro-silver`) with clipped cover screenshot.
+ */
+function draw2dFrameMockup(
+  ctx: SKRSContext2D,
+  img: Image | null,
+  bezel: Image,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rotationDeg = 0,
+  shadowBlur = 30,
+  shadowOffsetY = 18,
+  shadowOpacity = 0.45,
+) {
+  const scale = Math.min(w / FRAME.width, h / FRAME.height);
+  const drawW = FRAME.width * scale;
+  const drawH = FRAME.height * scale;
+  const drawX = x + (w - drawW) / 2;
+  const drawY = y + (h - drawH) / 2;
+
+  ctx.save();
+  const cx = drawX + drawW / 2;
+  const cy = drawY + drawH / 2;
+  ctx.translate(cx, cy);
+  if (rotationDeg !== 0) {
+    ctx.rotate((rotationDeg * Math.PI) / 180);
+  }
+  ctx.translate(-cx, -cy);
+
+  const sx = drawX + FRAME.screen.x * scale;
+  const sy = drawY + FRAME.screen.y * scale;
+  const sw = FRAME.screen.width * scale;
+  const sh = FRAME.screen.height * scale;
+  const sr = FRAME.screenRadius * scale;
+
+  // Drop shadow behind opaque bezel silhouette
+  ctx.save();
+  ctx.shadowColor = `rgba(0, 0, 0, ${shadowOpacity})`;
+  ctx.shadowBlur = shadowBlur;
+  ctx.shadowOffsetY = shadowOffsetY;
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.roundRect(drawX + 2, drawY + 2, drawW - 4, drawH - 4, sr * 1.08);
+  ctx.fill();
+  ctx.restore();
+
+  // Clipped screen content
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(sx, sy, sw, sh, sr);
+  ctx.clip();
+  if (img) {
+    const imgScale = Math.max(sw / img.width, sh / img.height);
+    const dw = img.width * imgScale;
+    const dh = img.height * imgScale;
+    ctx.drawImage(img, sx + (sw - dw) / 2, sy + (sh - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(sx, sy, sw, sh);
+  }
+  ctx.restore();
+
+  // Hardware bezel PNG on top
+  ctx.drawImage(bezel, drawX, drawY, drawW, drawH);
   ctx.restore();
 }
 
@@ -611,6 +680,16 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
     }
   }
 
+  let bezel2dSilver: Image | null = null;
+  if (mockupStyle === "screen" || (mockupStyle === "3d" && frame3d === "auto")) {
+    const p = variantFramePath("17-pro-silver");
+    try {
+      bezel2dSilver = p && existsSync(p) ? await loadImage(p) : null;
+    } catch {
+      bezel2dSilver = null;
+    }
+  }
+
   const drawSlot = (
     slot: "center" | "left" | "right",
     img: any,
@@ -631,6 +710,22 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         img,
         bezel3dCache.get(variant) ?? null,
         variant,
+        x,
+        y,
+        w,
+        h,
+        rotationDeg,
+        shadowBlur,
+        shadowOffsetY,
+        shadowOpacity,
+      );
+      return;
+    }
+    if ((mockupStyle === "screen" || force2d) && bezel2dSilver) {
+      draw2dFrameMockup(
+        ctx,
+        img,
+        bezel2dSilver,
         x,
         y,
         w,
@@ -904,9 +999,11 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
     const devAspect =
       mockupStyle === "3d"
         ? geom3d.width / geom3d.height
-        : shotImage1
-          ? shotImage1.width / shotImage1.height
-          : 9 / 19.5;
+        : mockupStyle === "screen"
+          ? FRAME.width / FRAME.height
+          : shotImage1
+            ? shotImage1.width / shotImage1.height
+            : 9 / 19.5;
     const baseW = baseH * devAspect;
 
     if (effectiveDeviceCount === "trio") {
@@ -955,9 +1052,9 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         0.42,
       );
 
-      // Center Phone (Phone 1 - Front & Center Elevated Hero; 2D when 3D Auto Fan is active)
+      // Center Phone (Phone 1 - Front & Center Elevated Hero; 2D hardware frame when 3D Auto Fan is active)
       const centerIs2d = mockupStyle === "3d" && frame3d === "auto";
-      const aspect2d = shotImage1 ? shotImage1.width / shotImage1.height : 9 / 19.5;
+      const aspect2d = FRAME.width / FRAME.height;
       const centerDrawW = centerIs2d ? centerH * aspect2d : centerW;
       const centerDrawX = width * 0.715 - centerDrawW / 2;
       drawSlot(

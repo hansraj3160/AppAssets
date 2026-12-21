@@ -83,16 +83,20 @@ async function main() {
     }
   }
   const sceneTransformArg = opt("scene-transform");
-  let cliSceneTransforms: Record<string, { scale?: number; rotate?: number }> | undefined;
+  let cliSceneTransforms:
+    | Record<string, { scale?: number; rotate?: number; offsetX?: number; offsetY?: number }>
+    | undefined;
   if (sceneTransformArg) {
     const eq = sceneTransformArg.indexOf("=");
     if (eq > 0) {
       const sid = sceneTransformArg.slice(0, eq);
-      const [sStr, rStr] = sceneTransformArg.slice(eq + 1).split(",");
+      const [sStr, rStr, oxStr, oyStr] = sceneTransformArg.slice(eq + 1).split(",");
       cliSceneTransforms = {
         [sid]: {
           ...(sStr ? { scale: Number(sStr) } : {}),
           ...(rStr ? { rotate: Number(rStr) } : {}),
+          ...(oxStr ? { offsetX: Number(oxStr) } : {}),
+          ...(oyStr ? { offsetY: Number(oyStr) } : {}),
         },
       };
     }

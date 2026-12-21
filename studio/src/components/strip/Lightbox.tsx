@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight, Download, Loader2, Sparkles, X } from "lucide-react";
 import { memo, useEffect } from "react";
-import type { Design, SceneTransform } from "../../manifest";
+import type { Design, SceneCallout, SceneTransform } from "../../manifest";
 import { BadgePickerPopover } from "../BadgePickerPopover";
+import { CalloutPopover } from "../CalloutPopover";
 import { layoutOptions } from "../design-panel/palettes";
 import { SceneBackgroundPopover } from "../SceneBackgroundPopover";
 import { SceneFramePopover } from "../SceneFramePopover";
@@ -74,6 +75,8 @@ export const Lightbox = memo(function Lightbox({
   onApplyTransformAll,
   badge,
   onSceneBadge,
+  callouts = [],
+  onSceneCallouts,
   onDownload,
   isDownloading,
   onAiCopy,
@@ -99,6 +102,8 @@ export const Lightbox = memo(function Lightbox({
   onApplyTransformAll?: (transform: SceneTransform) => void;
   badge?: BadgeConfig;
   onSceneBadge?: (badge: BadgeConfig | undefined) => void;
+  callouts?: SceneCallout[];
+  onSceneCallouts?: (callouts: SceneCallout[]) => void;
   onDownload?: () => void;
   isDownloading?: boolean;
   onAiCopy?: () => void;
@@ -206,6 +211,9 @@ export const Lightbox = memo(function Lightbox({
               />
             ) : null}
             <BadgePickerPopover badge={badge} onChange={onSceneBadge ?? (() => {})} />
+            {onSceneCallouts ? (
+              <CalloutPopover callouts={callouts} onChange={onSceneCallouts} variant="lightbox" />
+            ) : null}
           </>
         ) : null}
         {entry.key !== "preview" && onAiCopy ? (

@@ -317,4 +317,72 @@ describe("Strip", () => {
     expect((isolatedLayers[0] as HTMLElement).style.zIndex).toBe("1");
     expect((isolatedLayers[1] as HTMLElement).style.zIndex).toBe("2");
   });
+
+  it("supports dragging device position in Lightbox, X/Y nudges, and adding floating callouts", async () => {
+    const user = userEvent.setup();
+    const onSceneTransform = vi.fn();
+    const onSceneCallouts = vi.fn();
+    const props = createStripProps({
+      onSceneTransform,
+      onSceneCallouts,
+      sceneCallouts: {
+        home: [
+          {
+            id: "c1",
+            text: "Instant Sync",
+            icon: "✨",
+            x: 0.5,
+            y: 0.4,
+            pointerDirection: "bottom",
+          },
+        ],
+      },
+    });
+    render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    // Floating callout renders on the tile
+    expect(screen.getByText(/Instant Sync/)).toBeInTheDocument();
+
+    // Open Lightbox on slide 1
+    const openButtons = screen.getAllByRole("button", { name: /Open full-size preview/i });
+    await user.click(openButtons[0]!);
+
+    // Drag device body
+    const draggableDevice = screen.getByTestId("draggable-device-frame");
+    const stage = draggableDevice.parentElement!;
+    vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 800,
+      right: 400,
+      bottom: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    fireEvent.pointerDown(draggableDevice, { clientX: 200, clientY: 400 });
+    fireEvent.pointerMove(window, { clientX: 240, clientY: 320 });
+    fireEvent.pointerUp(window);
+    expect(onSceneTransform).toHaveBeenCalledWith(
+      "home",
+      expect.objectContaining({ offsetX: 0.1, offsetY: -0.1 }),
+    );
+
+    // Add a new callout via CalloutPopover in Lightbox
+    await user.click(screen.getByTestId("callout-popover-trigger"));
+    await user.type(screen.getByTestId("callout-input"), "Face ID Lock");
+    await user.click(screen.getByTestId("callout-add-btn"));
+    expect(onSceneCallouts).toHaveBeenCalledWith(
+      "home",
+      expect.arrayContaining([
+        expect.objectContaining({ text: "Instant Sync" }),
+        expect.objectContaining({ text: "Face ID Lock" }),
+      ]),
+    );
+  });
 });

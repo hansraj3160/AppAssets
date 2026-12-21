@@ -70,6 +70,9 @@ export const Strip = memo(function Strip({
   onApplyTransformAll,
   sceneBadges = {},
   onSceneBadge,
+  sceneCallouts = {},
+  onSceneCallouts,
+  onMoveCallout,
   order,
   onReorder,
   template,
@@ -207,8 +210,10 @@ export const Strip = memo(function Strip({
       sceneTransforms,
       sceneBackgrounds,
       sceneBadges,
+      sceneCallouts,
       onCopy,
       onSceneTransform,
+      onMoveCallout,
       backgroundPattern,
       patternOpacity,
       patternColor,
@@ -264,6 +269,7 @@ export const Strip = memo(function Strip({
     layout,
     locale,
     onCopy,
+    onMoveCallout,
     onSceneLayout,
     onSceneTransform,
     order,
@@ -272,6 +278,7 @@ export const Strip = memo(function Strip({
     patternOpacity,
     sceneBackgrounds,
     sceneBadges,
+    sceneCallouts,
     sceneFrames,
     sceneLayouts,
     sceneTransforms,
@@ -1080,6 +1087,24 @@ export const Strip = memo(function Strip({
               onSceneBadge(badgeKey, b);
             }
           }}
+          callouts={(() => {
+            const calloutKey =
+              entries[open].slice !== undefined && entries[open].slice! > 0
+                ? entries[open].key
+                : entries[open].targetSceneId!;
+            return sceneCallouts[calloutKey] ?? [];
+          })()}
+          onSceneCallouts={
+            onSceneCallouts
+              ? (next) => {
+                  const calloutKey =
+                    entries[open].slice !== undefined && entries[open].slice! > 0
+                      ? entries[open].key
+                      : entries[open].targetSceneId!;
+                  onSceneCallouts(calloutKey, next);
+                }
+              : undefined
+          }
           onDownload={() => {
             const parts = entries[open].key.split("#");
             const resolvedSceneId =

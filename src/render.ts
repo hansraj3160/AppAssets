@@ -112,7 +112,9 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
     renderedTexts.push(scene.headline[locale] ?? scene.headline["en-US"]);
     if (scene.subhead) renderedTexts.push(scene.subhead[locale] ?? scene.subhead["en-US"]);
     for (const d of [...(cfg.theme.decorations ?? []), ...(scene.decorations ?? [])]) {
-      if (d.kind === "badge") renderedTexts.push(d.text[locale] ?? d.text["en-US"]);
+      if (d.kind === "badge" || d.kind === "callout") {
+        renderedTexts.push(d.text[locale] ?? d.text["en-US"]);
+      }
     }
   }
   const useCjk = needsCjkFont({
@@ -136,11 +138,15 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
       const bezel = screenOnly ? null : await loadBezel(sceneImage);
       const deviceScale = scene.transform?.scale ?? cfg.theme.deviceScale;
       const deviceRotate = scene.transform?.rotate ?? cfg.theme.deviceRotate;
+      const deviceOffsetX = scene.transform?.offsetX;
+      const deviceOffsetY = scene.transform?.offsetY;
       const c = compose(layout, tile, cfg.theme, {
         screenOnly,
         geom: sceneGeom,
         deviceScale,
         deviceRotate,
+        deviceOffsetX,
+        deviceOffsetY,
       });
 
       const canvas = createCanvas(c.width, c.height);
@@ -204,10 +210,11 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
         );
       }
 
+      const allDecorations = [...(cfg.theme.decorations ?? []), ...(scene.decorations ?? [])];
       await drawDecorations(
         ctx,
         cfg,
-        [...(cfg.theme.decorations ?? []), ...(scene.decorations ?? [])],
+        allDecorations.filter((d) => d.kind !== "callout"),
         c,
         tile,
         locale,
@@ -227,6 +234,17 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
           cfg.theme.deviceBacklight,
         );
       }
+
+      await drawDecorations(
+        ctx,
+        cfg,
+        allDecorations.filter((d) => d.kind === "callout"),
+        c,
+        tile,
+        locale,
+        scene.id,
+        useCjk,
+      );
 
       const out: string[] = [];
       for (let i = 0; i < layout.span; i++) {
@@ -576,6 +594,70 @@ async function drawDecorations(
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(text, left + w / 2, top + h / 2);
+    } else if (d.kind === "callout") {
+      const text = pick(d.text, locale, sceneId, "callout");
+      const label = d.icon ? `${d.icon} ${text}` : text;
+      const font = `700 ${tile.width * 0.032}px ${withGlyphFallback(cfg.theme.fontFamily, { includeCjk })}`;
+      ctx.save();
+      ctx.font = font;
+      ctx.letterSpacing = "0px";
+      const size = fontSize(font) ?? tile.width * 0.032;
+      const padX = tile.width * 0.034;
+      const padY = tile.width * 0.018;
+      const w = Math.min(tile.width * 0.86, ctx.measureText(label).width + 2 * padX);
+      const h = size * 1.25 + 2 * padY;
+      const sliceOffset = (d.slice ?? 0) * tile.width;
+      const cx = sliceOffset + tile.width * d.x;
+      const cy = tile.height * d.y;
+      const left = Math.max(sliceOffset + 8, Math.min(sliceOffset + tile.width - w - 8, cx - w / 2));
+      const top = Math.max(8, Math.min(tile.height - h - 8, cy - h / 2));
+      const ptr = d.pointerDirection ?? "bottom";
+      const ptrSize = tile.width * 0.016;
+      const fill = d.background ?? "rgba(15, 23, 42, 0.92)";
+
+      ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+      ctx.shadowBlur = tile.width * 0.03;
+      ctx.shadowOffsetY = tile.width * 0.012;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(left, top, w, h, h * 0.36);
+      ctx.fill();
+
+      if (ptr !== "none") {
+        ctx.beginPath();
+        if (ptr === "bottom") {
+          ctx.moveTo(cx - ptrSize, top + h - 1);
+          ctx.lineTo(cx, top + h + ptrSize);
+          ctx.lineTo(cx + ptrSize, top + h - 1);
+        } else if (ptr === "top") {
+          ctx.moveTo(cx - ptrSize, top + 1);
+          ctx.lineTo(cx, top - ptrSize);
+          ctx.lineTo(cx + ptrSize, top + 1);
+        } else if (ptr === "left") {
+          ctx.moveTo(left + 1, cy - ptrSize);
+          ctx.lineTo(left - ptrSize, cy);
+          ctx.lineTo(left + 1, cy + ptrSize);
+        } else if (ptr === "right") {
+          ctx.moveTo(left + w - 1, cy - ptrSize);
+          ctx.lineTo(left + w + ptrSize, cy);
+          ctx.lineTo(left + w - 1, cy + ptrSize);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = Math.max(1, tile.width * 0.002);
+      ctx.beginPath();
+      ctx.roundRect(left, top, w, h, h * 0.36);
+      ctx.stroke();
+
+      ctx.fillStyle = d.color ?? "#FFFFFF";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, left + w / 2, top + h / 2);
+      ctx.restore();
     } else {
       const image = await loadImage(resolve(cfg.root, d.src));
       const w = tile.width * d.width;

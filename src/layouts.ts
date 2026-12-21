@@ -455,7 +455,14 @@ export function compose(
   spec: LayoutSpec,
   tileIn: { width: number; height: number },
   theme: { copyHeightRatio: number; deviceWidthRatio: number },
-  opts: { screenOnly?: boolean; geom?: FrameGeometry; deviceScale?: number; deviceRotate?: number } = {},
+  opts: {
+    screenOnly?: boolean;
+    geom?: FrameGeometry;
+    deviceScale?: number;
+    deviceRotate?: number;
+    deviceOffsetX?: number;
+    deviceOffsetY?: number;
+  } = {},
 ): Composition {
   const geom: FrameGeometry = opts.geom ?? FRAME;
   const tile =
@@ -550,6 +557,18 @@ export function compose(
       scale *= mul;
       left = cx - (art.width * scale) / 2;
       top = cy - (art.height * scale) / 2;
+    }
+    const ox =
+      opts.deviceOffsetX !== undefined && Number.isFinite(opts.deviceOffsetX)
+        ? Math.max(-0.5, Math.min(0.5, opts.deviceOffsetX))
+        : 0;
+    const oy =
+      opts.deviceOffsetY !== undefined && Number.isFinite(opts.deviceOffsetY)
+        ? Math.max(-0.5, Math.min(0.5, opts.deviceOffsetY))
+        : 0;
+    if (ox !== 0 || oy !== 0) {
+      left += ox * tileIn.width;
+      top += oy * height;
     }
     const userRotate =
       opts.deviceRotate !== undefined && Number.isFinite(opts.deviceRotate)

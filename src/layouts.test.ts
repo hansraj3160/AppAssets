@@ -256,4 +256,21 @@ describe("resolveScenes", () => {
       5,
     );
   });
+
+  test("applies normalized deviceOffsetX and deviceOffsetY to frame, screen, and 3D screenQuad", async () => {
+    const { IPHONE_3D_TITANIUM_FRAME } = await import("./frame.ts");
+    const base = compose(LAYOUTS.classic, tile, theme, { geom: IPHONE_3D_TITANIUM_FRAME });
+    const shifted = compose(LAYOUTS.classic, tile, theme, {
+      geom: IPHONE_3D_TITANIUM_FRAME,
+      deviceOffsetX: 0.1,
+      deviceOffsetY: -0.15,
+    });
+
+    const bDev = base.devices[0]!;
+    const sDev = shifted.devices[0]!;
+    expect(sDev.frame.left - bDev.frame.left).toBeCloseTo(0.1 * tile.width, 5);
+    expect(sDev.frame.top - bDev.frame.top).toBeCloseTo(-0.15 * tile.height, 5);
+    expect(sDev.screenQuad![0][0] - bDev.screenQuad![0][0]).toBeCloseTo(0.1 * tile.width, 5);
+    expect(sDev.screenQuad![0][1] - bDev.screenQuad![0][1]).toBeCloseTo(-0.15 * tile.height, 5);
+  });
 });

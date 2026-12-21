@@ -23,6 +23,7 @@ import {
   type DeviceEntry,
   type FrameGeometry,
   isRtlLocale,
+  type SceneCallout,
   type SceneCopy,
   type SceneTransform,
   type Theme,
@@ -87,47 +88,164 @@ function editableProps(commit: (text: string) => void, current: string, label: s
   };
 }
 
-/** Badge pills in the composition's corners and image layers placed by tile fractions. */
+/** Badge pills, floating callout annotations, and image layers placed by tile fractions. */
 const Decorations = memo(function Decorations({
   decorations,
   tile,
   locale,
   color,
+  onMoveCallout,
 }: {
   decorations: Decoration[];
   tile: { width: number; height: number };
   locale: string;
   color: string;
+  onMoveCallout?: (index: number, x: number, y: number) => void;
 }) {
   const { w, h } = cq(tile);
   const inset = Math.min(tile.width, tile.height) * BADGE.inset;
   return (
     <>
-      {decorations.map((d, i) =>
-        d.kind === "badge" ? (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: static list from the config
-            key={i}
-            style={{
-              position: "absolute",
-              ...(d.position.endsWith("left") ? { left: w(inset) } : { right: w(inset) }),
-              ...(d.position.startsWith("top") ? { top: h(inset) } : { bottom: h(inset) }),
-              padding: `${w(tile.width * BADGE.padY)} ${w(tile.width * BADGE.padX)}`,
-              borderRadius: "999cqw",
-              background: d.background ?? "rgba(255, 255, 255, 0.85)",
-              color: d.color ?? color,
-              fontSize: `${BADGE.fontSize * 100}cqw`,
-              lineHeight: 1.2,
-              fontWeight: BADGE.weight,
-              whiteSpace: "nowrap",
-              direction: isRtlLocale(locale) ? "rtl" : "ltr",
-              boxShadow: "0 4px 14px rgba(0, 0, 0, 0.22)",
-              border: "1px solid rgba(255, 255, 255, 0.16)",
-            }}
-          >
-            {d.text[locale] ?? ""}
-          </div>
-        ) : (
+      {decorations.map((d, i) => {
+        if (d.kind === "badge") {
+          return (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: static list from the config
+              key={i}
+              style={{
+                position: "absolute",
+                ...(d.position.endsWith("left") ? { left: w(inset) } : { right: w(inset) }),
+                ...(d.position.startsWith("top") ? { top: h(inset) } : { bottom: h(inset) }),
+                padding: `${w(tile.width * BADGE.padY)} ${w(tile.width * BADGE.padX)}`,
+                borderRadius: "999cqw",
+                background: d.background ?? "rgba(255, 255, 255, 0.85)",
+                color: d.color ?? color,
+                fontSize: `${BADGE.fontSize * 100}cqw`,
+                lineHeight: 1.2,
+                fontWeight: BADGE.weight,
+                whiteSpace: "nowrap",
+                direction: isRtlLocale(locale) ? "rtl" : "ltr",
+                boxShadow: "0 4px 14px rgba(0, 0, 0, 0.22)",
+                border: "1px solid rgba(255, 255, 255, 0.16)",
+              }}
+            >
+              {d.text[locale] ?? ""}
+            </div>
+          );
+        }
+        if (d.kind === "callout") {
+          const text = d.text[locale] ?? d.text["en-US"] ?? Object.values(d.text)[0] ?? "";
+          const label = d.icon ? `${d.icon} ${text}` : text;
+          const ptr = d.pointerDirection ?? "bottom";
+          const fill = d.background ?? "rgba(15, 23, 42, 0.92)";
+          return (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: callout index per slide
+              key={i}
+              data-testid={`floating-callout-${i}`}
+              data-transform-handle={onMoveCallout ? "true" : undefined}
+              onPointerDown={
+                onMoveCallout
+                  ? (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const parent = e.currentTarget.parentElement;
+                      if (!parent) return;
+                      const rect = parent.getBoundingClientRect();
+                      const startX = e.clientX;
+                      const startY = e.clientY;
+                      const baseX = d.x;
+                      const baseY = d.y;
+                      const onMove = (ev: PointerEvent) => {
+                        const dx = (ev.clientX - startX) / Math.max(1, rect.width);
+                        const dy = (ev.clientY - startY) / Math.max(1, rect.height);
+                        onMoveCallout(
+                          i,
+                          Math.round(Math.max(0.05, Math.min(0.95, baseX + dx)) * 1000) / 1000,
+                          Math.round(Math.max(0.05, Math.min(0.95, baseY + dy)) * 1000) / 1000,
+                        );
+                      };
+                      const onUp = () => {
+                        window.removeEventListener("pointermove", onMove);
+                        window.removeEventListener("pointerup", onUp);
+                      };
+                      window.addEventListener("pointermove", onMove);
+                      window.addEventListener("pointerup", onUp);
+                    }
+                  : undefined
+              }
+              style={{
+                position: "absolute",
+                left: `${d.x * 100}%`,
+                top: `${d.y * 100}%`,
+                transform: "translate(-50%, -50%)",
+                padding: `${w(tile.width * 0.018)} ${w(tile.width * 0.034)}`,
+                borderRadius: "1.6cqw",
+                background: fill,
+                color: d.color ?? "#FFFFFF",
+                fontSize: "3.2cqw",
+                lineHeight: 1.25,
+                fontWeight: 700,
+                whiteSpace: "nowrap",
+                maxWidth: "86%",
+                direction: isRtlLocale(locale) ? "rtl" : "ltr",
+                boxShadow: "0 6px 20px rgba(0, 0, 0, 0.28)",
+                border: "1px solid rgba(255, 255, 255, 0.18)",
+                zIndex: 30,
+                cursor: onMoveCallout ? "grab" : undefined,
+                userSelect: "none",
+              }}
+            >
+              <span>{label}</span>
+              {ptr !== "none" ? (
+                <span
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    width: 0,
+                    height: 0,
+                    ...(ptr === "bottom"
+                      ? {
+                          left: "50%",
+                          top: "100%",
+                          transform: "translateX(-50%)",
+                          borderLeft: "1.4cqw solid transparent",
+                          borderRight: "1.4cqw solid transparent",
+                          borderTop: `1.5cqw solid ${fill}`,
+                        }
+                      : ptr === "top"
+                        ? {
+                            left: "50%",
+                            bottom: "100%",
+                            transform: "translateX(-50%)",
+                            borderLeft: "1.4cqw solid transparent",
+                            borderRight: "1.4cqw solid transparent",
+                            borderBottom: `1.5cqw solid ${fill}`,
+                          }
+                        : ptr === "left"
+                          ? {
+                              right: "100%",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              borderTop: "1.4cqw solid transparent",
+                              borderBottom: "1.4cqw solid transparent",
+                              borderRight: `1.5cqw solid ${fill}`,
+                            }
+                          : {
+                              left: "100%",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              borderTop: "1.4cqw solid transparent",
+                              borderBottom: "1.4cqw solid transparent",
+                              borderLeft: `1.5cqw solid ${fill}`,
+                            }),
+                  }}
+                />
+              ) : null}
+            </div>
+          );
+        }
+        return (
           <img
             // biome-ignore lint/suspicious/noArrayIndexKey: static list from the config
             key={i}
@@ -143,8 +261,8 @@ const Decorations = memo(function Decorations({
               transform: d.rotate ? `rotate(${d.rotate}deg)` : undefined,
             }}
           />
-        ),
-      )}
+        );
+      })}
     </>
   );
 });
@@ -161,7 +279,10 @@ const DeviceView = memo(function DeviceView({
   interactive,
   currentScale = 1,
   currentRotate = 0,
+  currentOffsetX = 0,
+  currentOffsetY = 0,
   onTransform,
+  onSnapChange,
 }: {
   device: Composition["devices"][number];
   tile: { width: number; height: number };
@@ -174,7 +295,10 @@ const DeviceView = memo(function DeviceView({
   interactive?: boolean;
   currentScale?: number;
   currentRotate?: number;
+  currentOffsetX?: number;
+  currentOffsetY?: number;
   onTransform?: (next: SceneTransform) => void;
+  onSnapChange?: (snap: { x: boolean; y: boolean } | null) => void;
 }) {
   const { w, h } = cq(tile);
   const { frame, screen, screenQuad, screenRef } = device;
@@ -263,6 +387,58 @@ const DeviceView = memo(function DeviceView({
     };
     const onUp = () => {
       setDragHud(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      dragCleanupRef.current = null;
+    };
+    dragCleanupRef.current?.();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    dragCleanupRef.current = onUp;
+  };
+
+  const beginMoveDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!interactive || !onTransform || !frameRef.current) return;
+    if ((e.target as HTMLElement)?.closest('[data-transform-handle="true"]')) return;
+    const stageEl = frameRef.current.parentElement;
+    if (!stageEl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = stageEl.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const baseOX = currentOffsetX;
+    const baseOY = currentOffsetY;
+    const baseScale = currentScale;
+    const baseRotate = currentRotate;
+    const SNAP_THRESHOLD = 0.015;
+    setDragHud(`${Math.round(baseOX * 100)}%, ${Math.round(baseOY * 100)}%`);
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = (ev.clientX - startX) / Math.max(1, rect.width);
+      const dy = (ev.clientY - startY) / Math.max(1, rect.height);
+      let nextOX = Math.max(-0.5, Math.min(0.5, baseOX + dx));
+      let nextOY = Math.max(-0.5, Math.min(0.5, baseOY + dy));
+      const snapX = Math.abs(nextOX) < SNAP_THRESHOLD && !ev.altKey;
+      const snapY = Math.abs(nextOY) < SNAP_THRESHOLD && !ev.altKey;
+      if (snapX) nextOX = 0;
+      if (snapY) nextOY = 0;
+      nextOX = Math.round(nextOX * 1000) / 1000;
+      nextOY = Math.round(nextOY * 1000) / 1000;
+      onSnapChange?.(snapX || snapY ? { x: snapX, y: snapY } : null);
+      setDragHud(`${Math.round(nextOX * 100)}%, ${Math.round(nextOY * 100)}%`);
+      onTransform({
+        scale: baseScale,
+        rotate: Math.round(baseRotate),
+        offsetX: nextOX,
+        offsetY: nextOY,
+      });
+    };
+    const onUp = () => {
+      setDragHud(null);
+      onSnapChange?.(null);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -367,6 +543,8 @@ const DeviceView = memo(function DeviceView({
   return (
     <div
       ref={frameRef}
+      data-testid={interactive ? "draggable-device-frame" : undefined}
+      onPointerDown={interactive && onTransform ? beginMoveDrag : undefined}
       style={{
         position: "absolute",
         left: w(frame.left),
@@ -375,6 +553,7 @@ const DeviceView = memo(function DeviceView({
         height: h(frame.height),
         zIndex: stackIndex,
         isolation: "isolate",
+        cursor: interactive && onTransform ? "move" : undefined,
         transform: device.rotate ? `rotate(${device.rotate}deg)` : undefined,
       }}
     >
@@ -594,6 +773,8 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   fontSizeScale = 1,
   deviceScale,
   deviceRotate,
+  deviceOffsetX,
+  deviceOffsetY,
   captureUrl,
   secondCaptureUrl,
   secondSceneId,
@@ -601,6 +782,7 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   locale,
   onEdit,
   onTransform,
+  onMoveCallout,
   assetVersion,
 }: {
   spec: (typeof LAYOUTS)[keyof typeof LAYOUTS];
@@ -621,6 +803,8 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   fontSizeScale?: number;
   deviceScale?: number;
   deviceRotate?: number;
+  deviceOffsetX?: number;
+  deviceOffsetY?: number;
   captureUrl: string;
   secondCaptureUrl: string | undefined;
   secondSceneId: string | undefined;
@@ -628,9 +812,18 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   locale: string;
   onEdit?: (field: "headline" | "subhead", text: string) => void;
   onTransform?: (next: SceneTransform) => void;
+  onMoveCallout?: (calloutIndex: number, x: number, y: number) => void;
   assetVersion?: number;
 }) {
-  const c = compose(spec, tile, theme, { screenOnly, geom, deviceScale, deviceRotate });
+  const [snapGuide, setSnapGuide] = useState<{ x: boolean; y: boolean } | null>(null);
+  const c = compose(spec, tile, theme, {
+    screenOnly,
+    geom,
+    deviceScale,
+    deviceRotate,
+    deviceOffsetX,
+    deviceOffsetY,
+  });
   const { w, h } = cq(tile);
   const isRtl = isRtlLocale(locale);
   const typeScale = (c.designWidth / tile.width) * (fontSizeScale ?? 1);
@@ -758,7 +951,7 @@ export const ScreenshotScene = memo(function ScreenshotScene({
         ) : null}
 
         <Decorations
-          decorations={decorations.filter((d) => d.kind !== "badge")}
+          decorations={decorations.filter((d) => d.kind !== "badge" && d.kind !== "callout")}
           tile={tile}
           locale={locale}
           color={headlineColor}
@@ -786,12 +979,28 @@ export const ScreenshotScene = memo(function ScreenshotScene({
                 interactive={Boolean(onTransform)}
                 currentScale={deviceScale ?? 1}
                 currentRotate={deviceRotate ?? 0}
+                currentOffsetX={deviceOffsetX ?? 0}
+                currentOffsetY={deviceOffsetY ?? 0}
                 onTransform={onTransform}
+                onSnapChange={setSnapGuide}
               />
             );
           });
         })()}
       </div>
+
+      {snapGuide?.x ? (
+        <div
+          data-testid="snap-guide-x"
+          className="pointer-events-none absolute inset-y-0 left-1/2 z-30 w-px -translate-x-1/2 bg-sky-400/80 shadow-[0_0_6px_rgba(56,189,248,0.8)]"
+        />
+      ) : null}
+      {snapGuide?.y ? (
+        <div
+          data-testid="snap-guide-y"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-30 h-px -translate-y-1/2 bg-sky-400/80 shadow-[0_0_6px_rgba(56,189,248,0.8)]"
+        />
+      ) : null}
 
       <Decorations
         decorations={decorations.filter(
@@ -800,6 +1009,16 @@ export const ScreenshotScene = memo(function ScreenshotScene({
         tile={tile}
         locale={locale}
         color={headlineColor}
+      />
+
+      <Decorations
+        decorations={decorations.filter(
+          (d) => d.kind === "callout" && (d.slice === undefined ? slice === 0 : d.slice === slice),
+        )}
+        tile={tile}
+        locale={locale}
+        color={headlineColor}
+        onMoveCallout={onMoveCallout}
       />
     </Canvas>
   );
@@ -849,8 +1068,10 @@ export function buildScreenshotEntries({
   sceneTransforms = {},
   sceneBackgrounds = {},
   sceneBadges = {},
+  sceneCallouts = {},
   onCopy,
   onSceneTransform,
+  onMoveCallout,
   backgroundPattern,
   patternOpacity,
   patternColor,
@@ -877,11 +1098,13 @@ export function buildScreenshotEntries({
   screenOnly: boolean;
   sceneLayouts?: Record<string, string>;
   sceneFrames?: Record<string, string>;
-  sceneTransforms?: Record<string, { scale?: number; rotate?: number }>;
+  sceneTransforms?: Record<string, SceneTransform>;
   sceneBackgrounds?: Record<string, string>;
   sceneBadges?: Record<string, BadgeConfig>;
+  sceneCallouts?: Record<string, SceneCallout[]>;
   onCopy?: (sceneId: string, field: "headline" | "subhead", text: string) => void;
   onSceneTransform?: (sceneId: string, transform: SceneTransform | undefined) => void;
+  onMoveCallout?: (calloutKey: string, index: number, x: number, y: number) => void;
   backgroundPattern?: PatternType;
   patternOpacity?: number;
   patternColor?: string;
@@ -948,6 +1171,8 @@ export function buildScreenshotEntries({
     const tr = sceneTransforms[scene.id] ?? scene.transform;
     const resolvedDeviceScale = tr?.scale ?? deviceScale ?? theme.deviceScale;
     const resolvedDeviceRotate = tr?.rotate ?? deviceRotate ?? theme.deviceRotate;
+    const resolvedDeviceOffsetX = tr?.offsetX;
+    const resolvedDeviceOffsetY = tr?.offsetY;
     const colors = resolveColors({
       bg: sceneBg,
       headlineColor,
@@ -973,7 +1198,28 @@ export function buildScreenshotEntries({
             },
           ]
         : [];
-      const decorations = [...design.decorations, ...(scene.decorations ?? []), ...customBadgeDec];
+      const userCallouts =
+        sceneCallouts[sliceKey] ??
+        (slice === 0 ? sceneCallouts[scene.id] : undefined) ??
+        [];
+      const customCalloutDecs: Decoration[] = userCallouts.map((c) => ({
+        kind: "callout",
+        text: { [locale]: c.text },
+        icon: c.icon,
+        x: c.x,
+        y: c.y,
+        pointerDirection: c.pointerDirection,
+        background: c.background,
+        color: c.color,
+        slice,
+      }));
+      const decorations = [
+        ...design.decorations,
+        ...(scene.decorations ?? []),
+        ...customBadgeDec,
+        ...customCalloutDecs,
+      ];
+      const calloutStorageKey = slice > 0 ? sliceKey : scene.id;
       entries.push({
         key: layoutSpec.span > 1 ? sliceKey : scene.id,
         sceneId: scene.id,
@@ -1003,6 +1249,8 @@ export function buildScreenshotEntries({
             fontSizeScale={fontSizeScale}
             deviceScale={resolvedDeviceScale}
             deviceRotate={resolvedDeviceRotate}
+            deviceOffsetX={resolvedDeviceOffsetX}
+            deviceOffsetY={resolvedDeviceOffsetY}
             captureUrl={capture.url}
             secondCaptureUrl={second?.url}
             secondSceneId={secondScene}
@@ -1012,6 +1260,11 @@ export function buildScreenshotEntries({
             onTransform={
               editable && onSceneTransform
                 ? (next) => onSceneTransform(scene.id, next)
+                : undefined
+            }
+            onMoveCallout={
+              editable && onMoveCallout
+                ? (idx, nx, ny) => onMoveCallout(calloutStorageKey, idx, nx, ny)
                 : undefined
             }
             assetVersion={assetVersion}

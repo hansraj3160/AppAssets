@@ -210,6 +210,7 @@ export function StudioWorkspace({
     sceneTransforms,
     sceneBackgrounds,
     sceneBadges,
+    sceneCallouts,
     order,
   } = state;
 
@@ -316,15 +317,62 @@ export function StudioWorkspace({
   );
 
   const setSceneTransform = useCallback(
-    (sceneId: string, transform: { scale?: number; rotate?: number } | undefined) =>
+    (
+      sceneId: string,
+      transform: { scale?: number; rotate?: number; offsetX?: number; offsetY?: number } | undefined,
+    ) =>
       set(`sceneTransform:${sceneId}`, (prev) => {
         const next = { ...prev.sceneTransforms };
-        if (transform && (transform.scale !== undefined || transform.rotate !== undefined)) {
+        if (
+          transform &&
+          (transform.scale !== undefined ||
+            transform.rotate !== undefined ||
+            transform.offsetX !== undefined ||
+            transform.offsetY !== undefined)
+        ) {
           next[sceneId] = transform;
         } else {
           delete next[sceneId];
         }
         return { ...prev, sceneTransforms: next };
+      }),
+    [set],
+  );
+
+  const setSceneCallouts = useCallback(
+    (
+      calloutKey: string,
+      callouts: Array<{
+        id: string;
+        text: string;
+        icon?: string;
+        x: number;
+        y: number;
+        pointerDirection?: "top" | "bottom" | "left" | "right" | "none";
+        background?: string;
+        color?: string;
+        slice?: number;
+      }>,
+    ) =>
+      set(`sceneCallouts:${calloutKey}`, (prev) => {
+        const next = { ...prev.sceneCallouts };
+        if (callouts.length > 0) next[calloutKey] = callouts;
+        else delete next[calloutKey];
+        return { ...prev, sceneCallouts: next };
+      }),
+    [set],
+  );
+
+  const moveCallout = useCallback(
+    (calloutKey: string, index: number, x: number, y: number) =>
+      set(`moveCallout:${calloutKey}:${index}`, (prev) => {
+        const list = prev.sceneCallouts[calloutKey];
+        if (!list?.[index]) return prev;
+        const nextList = list.map((c, idx) => (idx === index ? { ...c, x, y } : c));
+        return {
+          ...prev,
+          sceneCallouts: { ...prev.sceneCallouts, [calloutKey]: nextList },
+        };
       }),
     [set],
   );
@@ -501,6 +549,7 @@ export function StudioWorkspace({
         sceneTransforms: filterSceneRecord(prev.sceneTransforms, validSceneIds),
         sceneBackgrounds: filterSceneRecord(prev.sceneBackgrounds, validSceneIds),
         sceneBadges: filterSceneRecord(prev.sceneBadges, validSceneIds),
+        sceneCallouts: filterSceneRecord(prev.sceneCallouts, validSceneIds),
       });
       if (saved.appInfo || saved.appIcon) {
         setAppInfo(buildAppInfo(manifest, saved, resolvedLocale));
@@ -1027,6 +1076,9 @@ export function StudioWorkspace({
                         onSceneBackground={setSceneBackground}
                         sceneBadges={sceneBadges}
                         onSceneBadge={setSceneBadge}
+                        sceneCallouts={sceneCallouts}
+                        onSceneCallouts={setSceneCallouts}
+                        onMoveCallout={moveCallout}
                         iphoneSize={iphoneSize}
                         appInfo={appInfo}
                         onRefresh={onRefresh}

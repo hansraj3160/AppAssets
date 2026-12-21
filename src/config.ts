@@ -18,6 +18,7 @@ import {
   isRtlLocale,
   type Locale,
   type PatternType,
+  type SceneCallout,
   type SceneTransform,
   type TemplateChoice,
   type Theme,
@@ -272,6 +273,8 @@ export type DesignOverrides = {
       slice?: number;
     }
   >;
+  /** Per-scene floating callout annotations. */
+  sceneCallouts?: Record<string, SceneCallout[]>;
   /** Scaling multiplier for headline and subhead copy. */
   fontSizeScale?: number;
   /** Background pattern overlay (dot-grid, isometric-dot, blueprint). */
@@ -419,6 +422,33 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
       scene.decorations = [...(scene.decorations ?? []), badgeDec];
     }
   }
+  if (design.sceneCallouts) {
+    for (const [key, list] of Object.entries(design.sceneCallouts)) {
+      const [sceneId, sliceStr] = key.split("#");
+      const scene = cfg.scenes.find((s) => s.id === sceneId);
+      if (!scene || !isScreenshot(scene) || !Array.isArray(list)) continue;
+      const sliceNum = sliceStr ? Number.parseInt(sliceStr, 10) - 1 : undefined;
+      for (const c of list) {
+        if (!c?.text?.trim()) continue;
+        const textMap: Record<string, string> = {};
+        for (const loc of cfg.locales) textMap[loc] = c.text;
+        const resolvedSlice =
+          sliceNum !== undefined && !Number.isNaN(sliceNum) ? sliceNum : c.slice;
+        const calloutDec: Decoration = {
+          kind: "callout",
+          text: textMap,
+          icon: c.icon,
+          x: Math.max(0.05, Math.min(0.95, c.x)),
+          y: Math.max(0.05, Math.min(0.95, c.y)),
+          pointerDirection: c.pointerDirection ?? "bottom",
+          background: c.background,
+          color: c.color,
+          ...(resolvedSlice !== undefined ? { slice: resolvedSlice } : {}),
+        };
+        scene.decorations = [...(scene.decorations ?? []), calloutDec];
+      }
+    }
+  }
   if (design.locales && Array.isArray(design.locales) && design.locales.length > 0) {
     cfg.locales = Array.from(new Set([...cfg.locales, ...design.locales]));
   }
@@ -432,7 +462,13 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
     for (const scene of cfg.scenes) {
       if (!isScreenshot(scene) || !(scene.id in design.sceneTransforms)) continue;
       const tr = design.sceneTransforms[scene.id];
-      if (!tr || (tr.scale === undefined && tr.rotate === undefined)) {
+      if (
+        !tr ||
+        (tr.scale === undefined &&
+          tr.rotate === undefined &&
+          tr.offsetX === undefined &&
+          tr.offsetY === undefined)
+      ) {
         scene.transform = undefined;
         continue;
       }
@@ -442,6 +478,12 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
           : {}),
         ...(tr.rotate !== undefined && Number.isFinite(tr.rotate)
           ? { rotate: Math.max(-180, Math.min(180, tr.rotate)) }
+          : {}),
+        ...(tr.offsetX !== undefined && Number.isFinite(tr.offsetX)
+          ? { offsetX: Math.max(-0.5, Math.min(0.5, tr.offsetX)) }
+          : {}),
+        ...(tr.offsetY !== undefined && Number.isFinite(tr.offsetY)
+          ? { offsetY: Math.max(-0.5, Math.min(0.5, tr.offsetY)) }
           : {}),
       };
     }

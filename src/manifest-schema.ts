@@ -27,12 +27,28 @@ export function isRtlLocale(locale?: string): boolean {
  * A layer drawn over the background and under the device. A badge is a text
  * pill in a corner; an image is any PNG placed by fractions of the tile.
  */
+export type CalloutPointerDirection = "top" | "bottom" | "left" | "right" | "none";
+
 export type Decoration =
   | {
       kind: "badge";
       text: Record<Locale, string>;
       position: "top-left" | "top-right" | "bottom-left" | "bottom-right";
       /** Pill fill and text color; default to the headline color on a translucent white. */
+      background?: string;
+      color?: string;
+      /** Slice index in a multi-span scene (defaults to 0 for the first tile). */
+      slice?: number;
+    }
+  | {
+      kind: "callout";
+      text: Record<Locale, string>;
+      /** Optional short emoji or symbol prefix (e.g. "✨", "⚡", "🔒"). */
+      icon?: string;
+      /** Center coordinates as fractions of the tile width and height (0..1). */
+      x: number;
+      y: number;
+      pointerDirection?: CalloutPointerDirection;
       background?: string;
       color?: string;
       /** Slice index in a multi-span scene (defaults to 0 for the first tile). */
@@ -122,6 +138,10 @@ export type DeviceEntry<K extends string = string> = {
 export type SceneTransform = {
   scale?: number;
   rotate?: number;
+  /** Horizontal offset as a fraction of tile width (-0.5 to 0.5). */
+  offsetX?: number;
+  /** Vertical offset as a fraction of tile height (-0.5 to 0.5). */
+  offsetY?: number;
 };
 
 export type DesignScene = {
@@ -253,6 +273,18 @@ export type SceneBadge = {
   slice?: number;
 };
 
+export type SceneCallout = {
+  id: string;
+  text: string;
+  icon?: string;
+  x: number;
+  y: number;
+  pointerDirection?: CalloutPointerDirection;
+  background?: string;
+  color?: string;
+  slice?: number;
+};
+
 /** The design choices saved on disk next to the config; see src/studio-server.ts. */
 export type SavedDesign = {
   appInfo?: AppInfo;
@@ -286,6 +318,8 @@ export type SavedDesign = {
   sceneBackgrounds?: Record<string, string>;
   /** Per-scene badge decorations. */
   sceneBadges?: Record<string, SceneBadge>;
+  /** Per-scene floating callout annotations. */
+  sceneCallouts?: Record<string, SceneCallout[]>;
   backgroundPattern?: PatternType;
   patternOpacity?: number;
   patternColor?: string;

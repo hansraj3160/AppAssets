@@ -394,6 +394,8 @@ export function singleExportHandler(api: StudioApi): Handler {
     const deviceRotate = url.searchParams.get("deviceRotate");
     const sceneScale = url.searchParams.get("sceneScale");
     const sceneRotate = url.searchParams.get("sceneRotate");
+    const sceneOffsetX = url.searchParams.get("sceneOffsetX");
+    const sceneOffsetY = url.searchParams.get("sceneOffsetY");
 
     if (!rawSceneId) {
       res.statusCode = 400;
@@ -454,8 +456,11 @@ export function singleExportHandler(api: StudioApi): Handler {
           if (fontSizeScale) flags.push("--font-size-scale", fontSizeScale);
           if (deviceScale) flags.push("--device-scale", deviceScale);
           if (deviceRotate) flags.push("--device-rotate", deviceRotate);
-          if (sceneScale || sceneRotate) {
-            flags.push("--scene-transform", `${sceneId}=${sceneScale ?? ""},${sceneRotate ?? ""}`);
+          if (sceneScale || sceneRotate || sceneOffsetX || sceneOffsetY) {
+            flags.push(
+              "--scene-transform",
+              `${sceneId}=${sceneScale ?? ""},${sceneRotate ?? ""},${sceneOffsetX ?? ""},${sceneOffsetY ?? ""}`,
+            );
           }
 
           const [bin, ...prefix] = cli;

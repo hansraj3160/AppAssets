@@ -1,4 +1,15 @@
-import { Maximize2, Minus, Plus, RotateCcw, RotateCw } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Maximize2,
+  Minus,
+  Move,
+  Plus,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
 import { useState } from "react";
 import type { SceneTransform } from "../manifest";
 import { Button } from "./ui/button";
@@ -15,9 +26,13 @@ function clampRotate(v: number): number {
   return Math.round(Math.max(-180, Math.min(180, v)));
 }
 
+function clampOffset(v: number): number {
+  return Math.round(Math.max(-0.5, Math.min(0.5, v)) * 1000) / 1000;
+}
+
 /**
- * Per-slide and apply-all popover for adjusting device mockup scale and
- * rotation angle in Studio previews and exported renders.
+ * Per-slide and apply-all popover for adjusting device mockup scale,
+ * rotation angle, and X/Y position in Studio previews and exported renders.
  */
 export function SceneTransformPopover({
   value,
@@ -38,25 +53,45 @@ export function SceneTransformPopover({
 
   const activeScale = value?.scale ?? defaultScale;
   const activeRotate = value?.rotate ?? defaultRotate;
+  const activeOffsetX = value?.offsetX ?? 0;
+  const activeOffsetY = value?.offsetY ?? 0;
   const pct = Math.round(activeScale * 100);
   const deg = Math.round(activeRotate);
+  const oxPct = Math.round(activeOffsetX * 100);
+  const oyPct = Math.round(activeOffsetY * 100);
+  const hasOffset = Math.abs(activeOffsetX) > 0.002 || Math.abs(activeOffsetY) > 0.002;
   const isCustom =
     (value?.scale !== undefined && Math.abs(value.scale - defaultScale) > 0.005) ||
     (value?.rotate !== undefined && Math.round(value.rotate) !== Math.round(defaultRotate)) ||
     Math.abs(activeScale - 1) > 0.005 ||
-    deg !== 0;
+    deg !== 0 ||
+    hasOffset;
 
-  function update(nextScale: number, nextRotate: number) {
+  function update(
+    nextScale: number,
+    nextRotate: number,
+    nextOffsetX = activeOffsetX,
+    nextOffsetY = activeOffsetY,
+  ) {
     const clampedScale = clampScale(nextScale);
     const clampedRotate = clampRotate(nextRotate);
+    const clampedOX = clampOffset(nextOffsetX);
+    const clampedOY = clampOffset(nextOffsetY);
     const sameAsDefault =
       Math.abs(clampedScale - defaultScale) < 0.005 &&
-      clampedRotate === Math.round(defaultRotate);
+      clampedRotate === Math.round(defaultRotate) &&
+      Math.abs(clampedOX) < 0.002 &&
+      Math.abs(clampedOY) < 0.002;
     if (sameAsDefault && Math.abs(defaultScale - 1) < 0.005 && Math.round(defaultRotate) === 0) {
       onChange(undefined);
       return;
     }
-    onChange({ scale: clampedScale, rotate: clampedRotate });
+    onChange({
+      scale: clampedScale,
+      rotate: clampedRotate,
+      ...(Math.abs(clampedOX) > 0.002 ? { offsetX: clampedOX } : {}),
+      ...(Math.abs(clampedOY) > 0.002 ? { offsetY: clampedOY } : {}),
+    });
   }
 
   function handleReset() {
@@ -258,6 +293,72 @@ export function SceneTransformPopover({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Position X/Y Nudge control */}
+        <div className="space-y-1.5 border-t border-border/50 pt-2.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="flex items-center gap-1 font-medium text-muted-foreground">
+              <Move className="h-3 w-3" />
+              Position
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span
+                data-testid="scene-offset-value"
+                className="font-mono text-[10px] font-semibold text-foreground"
+              >
+                {oxPct > 0 ? `+${oxPct}` : oxPct}%, {oyPct > 0 ? `+${oyPct}` : oyPct}%
+              </span>
+              {hasOffset && (
+                <button
+                  type="button"
+                  data-testid="scene-offset-reset"
+                  onClick={() => update(activeScale, activeRotate, 0, 0)}
+                  className="rounded px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10"
+                >
+                  Center
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-1">
+            <button
+              type="button"
+              aria-label="Nudge device left"
+              data-testid="scene-offset-left"
+              onClick={() => update(activeScale, activeRotate, activeOffsetX - 0.03, activeOffsetY)}
+              className="flex h-6 w-8 items-center justify-center rounded border border-border/60 hover:bg-accent"
+            >
+              <ArrowLeft className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              aria-label="Nudge device up"
+              data-testid="scene-offset-up"
+              onClick={() => update(activeScale, activeRotate, activeOffsetX, activeOffsetY - 0.03)}
+              className="flex h-6 w-8 items-center justify-center rounded border border-border/60 hover:bg-accent"
+            >
+              <ArrowUp className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              aria-label="Nudge device down"
+              data-testid="scene-offset-down"
+              onClick={() => update(activeScale, activeRotate, activeOffsetX, activeOffsetY + 0.03)}
+              className="flex h-6 w-8 items-center justify-center rounded border border-border/60 hover:bg-accent"
+            >
+              <ArrowDown className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              aria-label="Nudge device right"
+              data-testid="scene-offset-right"
+              onClick={() => update(activeScale, activeRotate, activeOffsetX + 0.03, activeOffsetY)}
+              className="flex h-6 w-8 items-center justify-center rounded border border-border/60 hover:bg-accent"
+            >
+              <ArrowRight className="h-3 w-3" />
+            </button>
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import type {
   Design,
   DeviceEntry,
   SavedDesign,
+  SceneCallout,
   SceneCopy,
   SceneTransform,
   StoreManifest,
@@ -67,6 +68,8 @@ export type DesignState = {
       slice?: number;
     }
   >;
+  /** Per-scene floating callout annotations. */
+  sceneCallouts: Record<string, SceneCallout[]>;
   /** Screenshot scene ids as arranged by dragging tiles; empty means the config's order. */
   order: string[];
 };
@@ -188,6 +191,7 @@ export function buildDesignState(
     sceneTransforms: initialSceneTransforms(design, saved),
     sceneBackgrounds: saved.sceneBackgrounds ?? {},
     sceneBadges: saved.sceneBadges ?? {},
+    sceneCallouts: saved.sceneCallouts ?? {},
     order: initialOrder(design, saved),
   };
 }
@@ -242,6 +246,8 @@ export function buildSavePayload(state: DesignState, appInfo: AppInfo): SavedDes
     sceneBackgrounds:
       Object.keys(state.sceneBackgrounds).length > 0 ? state.sceneBackgrounds : undefined,
     sceneBadges: Object.keys(state.sceneBadges).length > 0 ? state.sceneBadges : undefined,
+    sceneCallouts:
+      Object.keys(state.sceneCallouts).length > 0 ? state.sceneCallouts : undefined,
     appInfo: appInfo.name?.trim() ? appInfo : undefined,
     appIcon: appInfo.icon || undefined,
   };
