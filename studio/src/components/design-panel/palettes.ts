@@ -132,10 +132,25 @@ export const PRESETS: Array<{ name: string; css: string }> = [
 ];
 
 /** Display names and bezel tints for the bundled variants; unknown slugs fall back to the slug. */
-export const FRAME_META: Record<string, { label: string; tint: string }> = {
-  "17-pro-silver": { label: "Silver", tint: "#D8D9DD" },
-  "17-pro-blue": { label: "Deep Blue", tint: "#2B3A5C" },
-  "17-pro-orange": { label: "Cosmic Orange", tint: "#E0662F" },
+export const FRAME_META: Record<
+  string,
+  { label: string; tint: string; badge?: string; group: "2d" | "3d" }
+> = {
+  "17-pro-silver": { label: "Silver", tint: "#D8D9DD", group: "2d" },
+  "17-pro-blue": { label: "Deep Blue", tint: "#2B3A5C", group: "2d" },
+  "17-pro-orange": { label: "Cosmic Orange", tint: "#E0662F", group: "2d" },
+  "17-pro-3d-titanium": {
+    label: "Titanium Right",
+    tint: "linear-gradient(135deg, #E2E4E9 0%, #8A909A 55%, #4A4F57 100%)",
+    badge: "3D",
+    group: "3d",
+  },
+  "17-pro-3d-titanium-left": {
+    label: "Titanium Left",
+    tint: "linear-gradient(225deg, #E2E4E9 0%, #8A909A 55%, #4A4F57 100%)",
+    badge: "3D",
+    group: "3d",
+  },
 };
 
 /** The studio's "System" font choice; mirrors SYSTEM_FONT in src/fonts.ts. */

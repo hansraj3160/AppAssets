@@ -1,6 +1,7 @@
 import type React from "react";
-import { memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { type BacklightConfig, type PatternType, withOpacity } from "../../../../src/background";
+import { frameGeometryForVariant } from "../../../../src/frame";
 import {
   BADGE,
   type Composition,
@@ -12,6 +13,7 @@ import {
   SCREEN_SHADOW,
   TYPE,
 } from "../../../../src/layouts";
+import { type Quad2D, quadToCssMatrix3d } from "../../../../src/perspective";
 import {
   type Decoration,
   type Design,
@@ -163,8 +165,30 @@ const DeviceView = memo(function DeviceView({
   assetVersion?: number;
 }) {
   const { w, h } = cq(tile);
-  const { frame, screen } = device;
+  const { frame, screen, screenQuad, screenRef } = device;
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
+  const is3d = Boolean(screenQuad && screenRef);
+
+  useLayoutEffect(() => {
+    if (!is3d) return;
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => {
+      const cw = el.clientWidth;
+      const ch = el.clientHeight;
+      if (cw > 0 && ch > 0) {
+        setBoxSize((prev) => (prev && prev.w === cw && prev.h === ch ? prev : { w: cw, h: ch }));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [is3d]);
 
   const haloColor = (typeof backlight === "object" && backlight.color) || "rgba(56, 189, 248, 0.4)";
   const haloIntensity =
@@ -174,8 +198,35 @@ const DeviceView = memo(function DeviceView({
       ? backlight.blurRatio
       : 0.085;
 
+  const dropShadowFilter = `drop-shadow(0 ${w(tile.width * 0.016)} ${w(tile.width * 0.022)} rgba(0, 0, 0, 0.35)) drop-shadow(0 ${w(tile.width * 0.04)} ${w(tile.width * 0.085)} rgba(0, 0, 0, 0.22))`;
+
+  // Build CSS matrix3d projection when a 3D perspective screenQuad is present
+  let quadTransform: { width: number; height: number; radius: number; transform: string } | null =
+    null;
+  if (screenQuad && screenRef) {
+    const bw = boxSize?.w || frame.width;
+    const bh = boxSize?.h || frame.height;
+    const localQuad: Quad2D = [
+      [((screenQuad[0][0] - frame.left) / frame.width) * bw, ((screenQuad[0][1] - frame.top) / frame.height) * bh],
+      [((screenQuad[1][0] - frame.left) / frame.width) * bw, ((screenQuad[1][1] - frame.top) / frame.height) * bh],
+      [((screenQuad[2][0] - frame.left) / frame.width) * bw, ((screenQuad[2][1] - frame.top) / frame.height) * bh],
+      [((screenQuad[3][0] - frame.left) / frame.width) * bw, ((screenQuad[3][1] - frame.top) / frame.height) * bh],
+    ];
+    // Render screenshot in a fixed native aspect plane (557px wide) then warp cleanly with matrix3d
+    const srcW = 557;
+    const srcH = 557 * (screenRef.height / screenRef.width);
+    const srcRadius = 557 * (screenRef.radius / screenRef.width);
+    quadTransform = {
+      width: srcW,
+      height: srcH,
+      radius: srcRadius,
+      transform: quadToCssMatrix3d(srcW, srcH, localQuad),
+    };
+  }
+
   return (
     <div
+      ref={frameRef}
       style={{
         position: "absolute",
         left: w(frame.left),
@@ -202,20 +253,60 @@ const DeviceView = memo(function DeviceView({
         />
       ) : null}
 
+      {/* Separate outer shadow caster behind the opaque screen so transparent screen holes
+          and Dynamic Islands do not cast dark blur onto the screenshot itself. */}
+      {frameUrl && quadTransform ? (
+        <img
+          src={`/${frameUrl}`}
+          alt=""
+          aria-hidden
+          draggable={false}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            filter: dropShadowFilter,
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        />
+      ) : null}
+
       <div
-        style={{
-          position: "absolute",
-          left: pct(screen.left - frame.left, frame.width),
-          top: pct(screen.top - frame.top, frame.height),
-          width: pct(screen.width, frame.width),
-          height: pct(screen.height, frame.height),
-          borderRadius: w(screen.radius),
-          overflow: "hidden",
-          background: "#000",
-          boxShadow: frameUrl
-            ? undefined
-            : `0 ${w(tile.width * SCREEN_SHADOW.offsetY)} ${w(tile.width * SCREEN_SHADOW.blur)} ${SCREEN_SHADOW.color}`,
-        }}
+        style={
+          quadTransform
+            ? {
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: `${quadTransform.width}px`,
+                height: `${quadTransform.height}px`,
+                borderRadius: `${quadTransform.radius}px`,
+                transformOrigin: "0 0",
+                transform: quadTransform.transform,
+                overflow: "hidden",
+                background: "#000",
+                zIndex: 2,
+                boxShadow: frameUrl
+                  ? undefined
+                  : `0 ${quadTransform.width * SCREEN_SHADOW.offsetY * 2}px ${quadTransform.width * SCREEN_SHADOW.blur * 2}px ${SCREEN_SHADOW.color}`,
+              }
+            : {
+                position: "absolute",
+                left: pct(screen.left - frame.left, frame.width),
+                top: pct(screen.top - frame.top, frame.height),
+                width: pct(screen.width, frame.width),
+                height: pct(screen.height, frame.height),
+                borderRadius: w(screen.radius),
+                overflow: "hidden",
+                background: "#000",
+                zIndex: 2,
+                boxShadow: frameUrl
+                  ? undefined
+                  : `0 ${w(tile.width * SCREEN_SHADOW.offsetY)} ${w(tile.width * SCREEN_SHADOW.blur)} ${SCREEN_SHADOW.color}`,
+              }
+        }
       >
         {captureUrl ? (
           <img
@@ -244,7 +335,8 @@ const DeviceView = memo(function DeviceView({
             inset: 0,
             width: "100%",
             height: "100%",
-            filter: `drop-shadow(0 ${w(tile.width * 0.016)} ${w(tile.width * 0.022)} rgba(0, 0, 0, 0.35)) drop-shadow(0 ${w(tile.width * 0.04)} ${w(tile.width * 0.085)} rgba(0, 0, 0, 0.22))`,
+            zIndex: 3,
+            filter: quadTransform ? undefined : dropShadowFilter,
           }}
         />
       ) : null}
@@ -576,7 +668,11 @@ export function buildScreenshotEntries({
   });
 
   const deviceFrameUrl = spec.frame?.url ?? frameUrl;
-  const geom = spec.frame?.geom;
+  const variantSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
+  const geom =
+    spec.frame?.geom ??
+    design.frameGeometries?.[variantSlug] ??
+    frameGeometryForVariant(variantSlug);
 
   const entries: ScreenshotEntry[] = [];
   let globalSliceIndex = 0;

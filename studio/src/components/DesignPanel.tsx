@@ -163,7 +163,7 @@ export const DesignPanel = memo(function DesignPanel({
               p.fontFamily === fontFamily &&
               (p.headlineColor.toUpperCase() === headlineColor?.toUpperCase() ||
                 (!headlineColor && p.headlineColor === "#0E1B2A")),
-          )?.name ?? "5 Curated"
+          )?.name ?? `${THEME_PRESETS.length} Curated`
         }
         defaultOpen={true}
       >

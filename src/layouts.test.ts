@@ -201,4 +201,27 @@ describe("resolveScenes", () => {
       "bottom-sheet",
     ]);
   });
+
+  test("composes scaled screenQuad and screenRef for 3D titanium frame", async () => {
+    const { IPHONE_3D_TITANIUM_FRAME } = await import("./frame.ts");
+    const c = compose(LAYOUTS.classic, tile, theme, { geom: IPHONE_3D_TITANIUM_FRAME });
+    const dev = c.devices[0]!;
+    expect(dev.screenQuad).toHaveLength(4);
+    expect(dev.screenRef).toBeDefined();
+    for (const [qx, qy] of dev.screenQuad!) {
+      expect(qx).toBeGreaterThanOrEqual(dev.frame.left);
+      expect(qx).toBeLessThanOrEqual(dev.frame.left + dev.frame.width);
+      expect(qy).toBeGreaterThanOrEqual(dev.frame.top);
+      expect(qy).toBeLessThanOrEqual(dev.frame.top + dev.frame.height);
+    }
+
+    const screenOnly = compose(LAYOUTS.classic, tile, theme, {
+      geom: IPHONE_3D_TITANIUM_FRAME,
+      screenOnly: true,
+    });
+    expect(screenOnly.devices[0]!.screenQuad).toHaveLength(4);
+    expect(screenOnly.devices[0]!.screen.width).toBeCloseTo(screenOnly.devices[0]!.frame.width, 6);
+    const minQuadX = Math.min(...screenOnly.devices[0]!.screenQuad!.map(([x]) => x));
+    expect(minQuadX).toBeCloseTo(screenOnly.devices[0]!.frame.left, 5);
+  });
 });

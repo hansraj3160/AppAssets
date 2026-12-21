@@ -502,16 +502,38 @@ export const BackgroundSection = memo(function BackgroundSection({
               </TabsList>
             </Tabs>
             {showFrames ? (
-              <div className="mt-2 flex flex-col gap-1 rounded-lg border border-border/50 bg-background/50 p-1.5">
-                {frameChoices.map(([key, label]) => (
-                  <FrameOption
-                    key={key || "custom"}
-                    label={label}
-                    tint={FRAME_META[key]?.tint}
-                    selected={frame === key}
-                    onClick={() => onFrame(key)}
-                  />
-                ))}
+              <div className="mt-2 flex flex-col gap-1.5 rounded-lg border border-border/50 bg-background/50 p-1.5">
+                {frameChoices
+                  .filter(([key]) => (FRAME_META[key]?.group ?? "2d") === "2d")
+                  .map(([key, label]) => (
+                    <FrameOption
+                      key={key || "custom"}
+                      label={label}
+                      tint={FRAME_META[key]?.tint}
+                      badge={FRAME_META[key]?.badge}
+                      selected={frame === key}
+                      onClick={() => onFrame(key)}
+                    />
+                  ))}
+                {frameChoices.some(([key]) => FRAME_META[key]?.group === "3d") ? (
+                  <>
+                    <div className="mt-1 border-t border-border/40 px-2 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      3D Mockups
+                    </div>
+                    {frameChoices
+                      .filter(([key]) => FRAME_META[key]?.group === "3d")
+                      .map(([key, label]) => (
+                        <FrameOption
+                          key={key}
+                          label={label}
+                          tint={FRAME_META[key]?.tint}
+                          badge={FRAME_META[key]?.badge}
+                          selected={frame === key}
+                          onClick={() => onFrame(key)}
+                        />
+                      ))}
+                  </>
+                ) : null}
               </div>
             ) : null}
           </Field>

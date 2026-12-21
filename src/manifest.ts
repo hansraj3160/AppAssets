@@ -25,6 +25,7 @@ import {
 } from "./config.ts";
 import { execOrThrow } from "./exec.ts";
 import { FONTS, fontFilePath } from "./fonts.ts";
+import { FRAME_GEOMETRIES } from "./frame.ts";
 import { imageSize } from "./image.ts";
 import { type FrameGeometry, LAYOUTS, TEMPLATES } from "./layouts.ts";
 import type {
@@ -209,6 +210,9 @@ export async function writeManifest(cfg: LoadedConfig): Promise<string> {
       theme: cfg.theme,
       frameVariant: "variant" in cfg.frame ? cfg.frame.variant : null,
       frameVariants: [...FRAME_VARIANTS],
+      frameGeometries: Object.fromEntries(
+        FRAME_VARIANTS.map((v) => [v, FRAME_GEOMETRIES[v]!]),
+      ),
       customFrameUrl: custom,
       fonts,
       layouts: Object.values(LAYOUTS).map(({ key, label, description, span }) => ({

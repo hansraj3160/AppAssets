@@ -265,11 +265,13 @@ export const CustomBackground = memo(function CustomBackground({
 export const FrameOption = memo(function FrameOption({
   label,
   tint,
+  badge,
   selected,
   onClick,
 }: {
   label: string;
   tint?: string;
+  badge?: string;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -290,6 +292,11 @@ export const FrameOption = memo(function FrameOption({
         }}
       />
       <span className="flex-1 truncate">{label}</span>
+      {badge ? (
+        <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+          {badge}
+        </span>
+      ) : null}
       {selected ? <CheckIcon className="size-4 text-primary" /> : null}
     </button>
   );

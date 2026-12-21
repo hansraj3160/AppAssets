@@ -91,6 +91,20 @@ export const THEME_PRESETS: ThemePreset[] = [
     patternOpacity: 0.04,
     deviceBacklight: { enabled: true, color: "#60A5FA", intensity: 0.3 },
   },
+  {
+    id: "titanium-3d",
+    name: "Titanium 3D",
+    tagline: "Angled 3D titanium frame & studio glow",
+    background:
+      "radial-gradient(circle at 50% 45%, rgba(148, 163, 184, 0.3) 0%, transparent 60%), linear-gradient(160deg, #0F172A 0%, #1E293B 100%)",
+    frame: "17-pro-3d-titanium",
+    fontFamily: '-apple-system, "SF Pro Display", system-ui, sans-serif',
+    fontName: "SF Pro",
+    headlineColor: "#F8FAFC",
+    subheadColor: "#94A3B8",
+    fontSizeScale: 1,
+    deviceBacklight: { enabled: true, color: "#94A3B8", intensity: 0.35 },
+  },
 ];
 
 export function ThemePresets({

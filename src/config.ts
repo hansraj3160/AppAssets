@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ANDROID_FRAME, FRAME, IPAD_FRAME } from "./frame.ts";
+import { ANDROID_FRAME, FRAME, frameGeometryForVariant, IPAD_FRAME } from "./frame.ts";
 import {
   type FrameGeometry,
   isLayoutKey,
@@ -26,7 +26,13 @@ import { DEVICES, type DeviceKey } from "./specs.ts";
 export { type Decoration, isRtlLocale, type Locale, type Theme };
 
 /** Bezel art bundled in goldie's own assets/, one PNG per variant. */
-export const FRAME_VARIANTS = ["17-pro-silver", "17-pro-blue", "17-pro-orange"] as const;
+export const FRAME_VARIANTS = [
+  "17-pro-silver",
+  "17-pro-blue",
+  "17-pro-orange",
+  "17-pro-3d-titanium",
+  "17-pro-3d-titanium-left",
+] as const;
 export type FrameVariant = (typeof FRAME_VARIANTS)[number];
 
 /** One still screenshot: a flow that navigates somewhere, plus the marketing copy around it. */
@@ -624,7 +630,10 @@ export function deviceFrame(
   if (DEVICES[deviceKey].platform === "ipad") {
     return { image: resolve(GOLDIE_ROOT, "assets", IPAD_FRAME.file), geom: IPAD_FRAME.geom };
   }
-  if (DEVICES[deviceKey].platform !== "android") return { image: framePath(cfg), geom: FRAME };
+  if (DEVICES[deviceKey].platform !== "android") {
+    const geom = "variant" in cfg.frame ? frameGeometryForVariant(cfg.frame.variant) : FRAME;
+    return { image: framePath(cfg), geom };
+  }
   const custom = cfg.android?.frame;
   if (custom) {
     const image = resolve(cfg.root, custom.image);

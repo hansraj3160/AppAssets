@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import {
   drawAuroraGlow,
@@ -10,6 +13,7 @@ import {
   paint,
   pick,
   renderBackground,
+  renderScreenshots,
 } from "./render.ts";
 
 describe("formatFfmpegConcatList", () => {
@@ -302,5 +306,96 @@ describe("modern background rendering system", () => {
     expect(pixel[1]).toBe(85);
     expect(pixel[2]).toBe(0);
     expect(pixel[3]).toBe(255);
+  });
+
+  test("renderScreenshots composites 3D titanium frame with warped screen and masked Dynamic Island", async () => {
+    const root = await mkdtemp(join(tmpdir(), "goldie-3d-render-"));
+    const outDir = join(root, "out");
+    try {
+      const rawDir = join(outDir, "raw", "iphone-6.9");
+      await mkdir(rawDir, { recursive: true });
+      const shotPath = join(rawDir, "01-home.png");
+      const capCanvas = createCanvas(600, 1300);
+      const capCtx = capCanvas.getContext("2d");
+      capCtx.fillStyle = "#00FF66";
+      capCtx.fillRect(0, 0, 600, 1300);
+      await writeFile(shotPath, capCanvas.toBuffer("image/png"));
+      await writeFile(
+        join(rawDir, "manifest.json"),
+        JSON.stringify({
+          device: "iphone-6.9",
+          screenshots: [{ sceneId: "home", file: shotPath }],
+          preview: null,
+        }),
+      );
+
+      const cfg: any = {
+        root,
+        outDir,
+        configPath: join(root, "goldie.config.ts"),
+        flowsDir: join(root, "flows"),
+        appRoot: root,
+        appPath: root,
+        bundleId: "com.test.app",
+        appearance: "light",
+        devices: ["iphone-6.9"],
+        locales: ["en-US"],
+        frame: { variant: "17-pro-3d-titanium" },
+        store: {
+          name: "Test",
+          subtitle: { "en-US": "Sub" },
+          developer: "Dev",
+          category: "Finance",
+          rating: 5,
+          ratingCount: "1K",
+          ageRating: "4+",
+          price: "Free",
+          description: { "en-US": "Desc" },
+        },
+        theme: {
+          background: "#0B1220",
+          headlineColor: "#FFFFFF",
+          subheadColor: "#94A3B8",
+          fontFamily: "system",
+          copyHeightRatio: 0.24,
+          deviceWidthRatio: 0.78,
+          layout: "classic",
+          screenOnly: false,
+        },
+        scenes: [
+          {
+            kind: "screenshot",
+            id: "home",
+            flow: "home",
+            headline: { "en-US": "3D Preview" },
+          },
+        ],
+      };
+
+      const files = await renderScreenshots(cfg, "iphone-6.9", "en-US");
+      expect(files).toHaveLength(1);
+
+      const rendered = await loadImage(files[0]!);
+      expect(rendered.width).toBe(1320);
+      expect(rendered.height).toBe(2868);
+
+      const checkCanvas = createCanvas(rendered.width, rendered.height);
+      const checkCtx = checkCanvas.getContext("2d");
+      checkCtx.drawImage(rendered, 0, 0);
+      const data = checkCtx.getImageData(0, 0, rendered.width, rendered.height).data;
+
+      // Center of tilted screen should contain bright green warped capture pixels
+      const cx = Math.round(rendered.width * 0.5);
+      const cy = Math.round(rendered.height * 0.56);
+      const midIdx = (cy * rendered.width + cx) * 4;
+      expect(data[midIdx + 1]).toBeGreaterThan(220);
+
+      // Far top-left of tile (background) should remain dark slate, zero leak
+      const bgIdx = (20 * rendered.width + 20) * 4;
+      expect(data[bgIdx]).toBeLessThan(30);
+      expect(data[bgIdx + 1]).toBeLessThan(40);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

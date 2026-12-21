@@ -7,6 +7,7 @@
  * here; neither renderer carries geometry or type sizes of its own.
  */
 import { FRAME } from "./frame.ts";
+import { type Quad2D, quadBounds } from "./perspective.ts";
 
 export const LAYOUT_KEYS = [
   "classic",
@@ -415,6 +416,10 @@ export type Composition = {
   devices: Array<{
     frame: Rect;
     screen: Rect & { radius: number };
+    /** Scaled 4-corner perspective quad [tl, tr, br, bl] in tile pixels when rendering a 3D frame. */
+    screenQuad?: Quad2D;
+    /** Logical un-warped screen aspect and corner radius in scaled units, for 3D perspective frames. */
+    screenRef?: { width: number; height: number; radius: number };
     rotate: number;
     capture: "primary" | "secondary";
   }>;
@@ -438,6 +443,12 @@ export type FrameGeometry = {
   height: number;
   screen: { x: number; y: number; width: number; height: number };
   screenRadius: number;
+  /** Optional 4-corner perspective screen quad [tl, tr, br, bl] in frame PNG pixels. */
+  screenQuad?: Quad2D;
+  /** Un-warped screen reference size for capture aspect fitting & corner radius on 3D frames. */
+  screenRef?: { width: number; height: number };
+  /** Frame style classification for UI grouping. */
+  style?: "2d" | "3d";
 };
 
 export function compose(
@@ -446,7 +457,7 @@ export function compose(
   theme: { copyHeightRatio: number; deviceWidthRatio: number },
   opts: { screenOnly?: boolean; geom?: FrameGeometry } = {},
 ): Composition {
-  const geom = opts.geom ?? FRAME;
+  const geom: FrameGeometry = opts.geom ?? FRAME;
   const tile =
     tileIn.width / tileIn.height > REF_TILE_ASPECT + 1e-6
       ? { width: tileIn.height * REF_TILE_ASPECT, height: tileIn.height }
@@ -454,9 +465,18 @@ export function compose(
   const dx = (spec.span * (tileIn.width - tile.width)) / 2;
   const width = tile.width * spec.span;
   const height = tile.height;
-  const art = opts.screenOnly
-    ? { width: geom.screen.width, height: geom.screen.height, screen: { x: 0, y: 0 } }
-    : { width: geom.width, height: geom.height, screen: geom.screen };
+  const qBounds = geom.screenQuad ? quadBounds(geom.screenQuad) : null;
+  const art =
+    opts.screenOnly && qBounds
+      ? { width: qBounds.width, height: qBounds.height, screen: { x: 0, y: 0 } }
+      : opts.screenOnly
+        ? { width: geom.screen.width, height: geom.screen.height, screen: { x: 0, y: 0 } }
+        : { width: geom.width, height: geom.height, screen: geom.screen };
+  const shiftedQuad: Quad2D | undefined = geom.screenQuad
+    ? opts.screenOnly && qBounds
+      ? (geom.screenQuad.map(([qx, qy]) => [qx - qBounds.x, qy - qBounds.y]) as unknown as Quad2D)
+      : geom.screenQuad
+    : undefined;
 
   const isClassic = spec.key === "classic";
   const copyHeight =
@@ -520,15 +540,38 @@ export function compose(
         top = Math.min(top, copy.box.top - height * 0.015 - art.height * scale);
       }
     }
+    const placedScreen =
+      opts.screenOnly && qBounds
+        ? {
+            left,
+            top,
+            width: qBounds.width * scale,
+            height: qBounds.height * scale,
+            radius: geom.screenRadius * scale,
+          }
+        : {
+            left: left + art.screen.x * scale,
+            top: top + art.screen.y * scale,
+            width: geom.screen.width * scale,
+            height: geom.screen.height * scale,
+            radius: geom.screenRadius * scale,
+          };
     return {
       frame: { left, top, width: art.width * scale, height: art.height * scale },
-      screen: {
-        left: left + art.screen.x * scale,
-        top: top + art.screen.y * scale,
-        width: geom.screen.width * scale,
-        height: geom.screen.height * scale,
-        radius: geom.screenRadius * scale,
-      },
+      screen: placedScreen,
+      ...(shiftedQuad
+        ? {
+            screenQuad: shiftedQuad.map(([qx, qy]) => [
+              left + qx * scale,
+              top + qy * scale,
+            ]) as unknown as Quad2D,
+            screenRef: {
+              width: (geom.screenRef?.width ?? geom.screen.width) * scale,
+              height: (geom.screenRef?.height ?? geom.screen.height) * scale,
+              radius: geom.screenRadius * scale,
+            },
+          }
+        : {}),
       rotate: d.rotate,
       capture: d.capture,
     };

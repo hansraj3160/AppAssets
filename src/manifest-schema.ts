@@ -150,6 +150,8 @@ export type Design = {
   /** null when the config points at custom bezel art. */
   frameVariant: string | null;
   frameVariants: string[];
+  /** Per-variant frame geometries (used by Studio when switching between 2D and 3D variants). */
+  frameGeometries?: Record<string, FrameGeometry>;
   /** Url of the config's custom bezel art; null when a bundled variant is used. */
   customFrameUrl: string | null;
   /** Bundled typefaces, with the @font-face WOFF2 subset sources and lazy CJK metadata. */

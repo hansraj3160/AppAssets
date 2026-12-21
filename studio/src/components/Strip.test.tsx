@@ -145,4 +145,17 @@ describe("Strip", () => {
       expect(props.onRefresh).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("applies CSS matrix3d perspective transform when rendering a 3D frame", () => {
+    const props = createStripProps({
+      frameUrl: "frames/17-pro-3d-titanium.png",
+    });
+    const { container } = render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+    const warpedEl = container.querySelector('[style*="matrix3d("]');
+    expect(warpedEl).not.toBeNull();
+  });
 });

@@ -38,6 +38,7 @@ import {
 } from "./fonts.ts";
 import { pngInfo } from "./image.ts";
 import { BADGE, type Composition, compose, SCREEN_SHADOW, TYPE } from "./layouts.ts";
+import { invert3x3, type Quad2D, quadBounds, solveHomography } from "./perspective.ts";
 import { DEVICES, type DeviceKey, PREVIEW, SCREENSHOT_PIXEL_FORMAT } from "./specs.ts";
 
 async function readManifest(cfg: LoadedConfig, deviceKey: DeviceKey): Promise<CaptureManifest> {
@@ -333,24 +334,192 @@ function drawDevice(
   }
 
   // 2. Realistic shadows behind device
-  drawDeviceShadow(ctx, device, tile, Boolean(bezel));
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(screen.left, screen.top, screen.width, screen.height, screen.radius);
-  ctx.clip();
-  const scale = Math.max(screen.width / capture.width, screen.height / capture.height);
-  const w = capture.width * scale;
-  const h = capture.height * scale;
-  ctx.drawImage(
-    capture,
-    screen.left + (screen.width - w) / 2,
-    screen.top + (screen.height - h) / 2,
-    w,
-    h,
-  );
-  ctx.restore();
+  drawDeviceShadow(ctx, device, tile, Boolean(bezel), bezel);
+  if (device.screenQuad && device.screenRef) {
+    drawWarpedCapture(ctx, capture, device.screenQuad, device.screenRef);
+  } else {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(screen.left, screen.top, screen.width, screen.height, screen.radius);
+    ctx.clip();
+    const scale = Math.max(screen.width / capture.width, screen.height / capture.height);
+    const w = capture.width * scale;
+    const h = capture.height * scale;
+    ctx.drawImage(
+      capture,
+      screen.left + (screen.width - w) / 2,
+      screen.top + (screen.height - h) / 2,
+      w,
+      h,
+    );
+    ctx.restore();
+  }
   if (bezel) ctx.drawImage(bezel, frame.left, frame.top, frame.width, frame.height);
   ctx.restore();
+}
+
+/**
+ * Computes signed distance to a rounded rectangle `[0, 0, w, h]` with radius `r` (<= 0 inside).
+ */
+function roundedRectSdf(x: number, y: number, w: number, h: number, r: number): number {
+  const halfW = w * 0.5;
+  const halfH = h * 0.5;
+  const qx = Math.abs(x - halfW) - (halfW - r);
+  const qy = Math.abs(y - halfH) - (halfH - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
+/**
+ * Prepares a cover-fitted source capture buffer at target un-warped reference dimensions,
+ * step-down mipmapping when downscaling strongly so UI text remains crisp under 3D warp.
+ */
+function prepareCoverCapture(
+  capture: Image,
+  srcW: number,
+  srcH: number,
+): Uint8ClampedArray {
+  let current: Image | Canvas = capture;
+  // Progressive 2x halving while source exceeds 2.2x target size
+  while (current.width > srcW * 2.2 && current.height > srcH * 2.2) {
+    const nextW = Math.max(srcW, Math.round(current.width * 0.5));
+    const nextH = Math.max(srcH, Math.round(current.height * 0.5));
+    const step = createCanvas(nextW, nextH);
+    const sCtx = step.getContext("2d");
+    sCtx.imageSmoothingEnabled = true;
+    sCtx.imageSmoothingQuality = "high";
+    sCtx.drawImage(current, 0, 0, nextW, nextH);
+    current = step;
+  }
+
+  const canvas = createCanvas(srcW, srcH);
+  const cCtx = canvas.getContext("2d");
+  cCtx.imageSmoothingEnabled = true;
+  cCtx.imageSmoothingQuality = "high";
+  const scale = Math.max(srcW / current.width, srcH / current.height);
+  const drawW = current.width * scale;
+  const drawH = current.height * scale;
+  cCtx.drawImage(current, (srcW - drawW) / 2, (srcH - drawH) / 2, drawW, drawH);
+  return cCtx.getImageData(0, 0, srcW, srcH).data;
+}
+
+/**
+ * Warps a rectangular capture into a 3D perspective `screenQuad` via exact inverse
+ * homography with bilinear texture filtering and anti-aliased 3D rounded corners.
+ */
+function drawWarpedCapture(
+  ctx: SKRSContext2D,
+  capture: Image,
+  screenQuad: Quad2D,
+  ref: { width: number; height: number; radius: number },
+) {
+  const srcW = Math.max(1, Math.round(ref.width));
+  const srcH = Math.max(1, Math.round(ref.height));
+  const srcData = prepareCoverCapture(capture, srcW, srcH);
+
+  const bounds = quadBounds(screenQuad);
+  const minX = Math.floor(bounds.x);
+  const minY = Math.floor(bounds.y);
+  const dstW = Math.max(1, Math.ceil(bounds.x + bounds.width) - minX);
+  const dstH = Math.max(1, Math.ceil(bounds.y + bounds.height) - minY);
+
+  const localQuad: Quad2D = [
+    [screenQuad[0][0] - minX, screenQuad[0][1] - minY],
+    [screenQuad[1][0] - minX, screenQuad[1][1] - minY],
+    [screenQuad[2][0] - minX, screenQuad[2][1] - minY],
+    [screenQuad[3][0] - minX, screenQuad[3][1] - minY],
+  ];
+  const srcQuad: Quad2D = [
+    [0, 0],
+    [srcW, 0],
+    [srcW, srcH],
+    [0, srcH],
+  ];
+  const hInv = invert3x3(solveHomography(srcQuad, localQuad));
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = hInv as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+
+  const dstCanvas = createCanvas(dstW, dstH);
+  const dstCtx = dstCanvas.getContext("2d");
+  const outImg = dstCtx.createImageData(dstW, dstH);
+  const dstData = outImg.data;
+  const maxSx = srcW - 1;
+  const maxSy = srcH - 1;
+  const radius = ref.radius;
+
+  for (let dy = 0; dy < dstH; dy++) {
+    const py = dy + 0.5;
+    const rowW = m7 * py + m8;
+    const rowX = m1 * py + m2;
+    const rowY = m4 * py + m5;
+    const dstRowOff = dy * dstW * 4;
+
+    for (let dx = 0; dx < dstW; dx++) {
+      const px = dx + 0.5;
+      const w = m6 * px + rowW;
+      if (Math.abs(w) < 1e-9) continue;
+      const sx = (m0 * px + rowX) / w;
+      const sy = (m3 * px + rowY) / w;
+      if (sx < -1 || sy < -1 || sx > srcW + 1 || sy > srcH + 1) continue;
+
+      const dist = roundedRectSdf(sx, sy, srcW, srcH, radius);
+      if (dist > 0.75) continue;
+      const coverage = dist < -0.75 ? 1 : (0.75 - dist) / 1.5;
+
+      const cx = sx < 0 ? 0 : Math.min(sx, maxSx);
+      const cy = sy < 0 ? 0 : Math.min(sy, maxSy);
+      const x0 = Math.floor(cx);
+      const y0 = Math.floor(cy);
+      const x1 = x0 < maxSx ? x0 + 1 : x0;
+      const y1 = y0 < maxSy ? y0 + 1 : y0;
+      const fx = cx - x0;
+      const fy = cy - y0;
+      const fx1 = 1 - fx;
+      const fy1 = 1 - fy;
+
+      const w00 = fx1 * fy1;
+      const w10 = fx * fy1;
+      const w01 = fx1 * fy;
+      const w11 = fx * fy;
+
+      const i00 = (y0 * srcW + x0) * 4;
+      const i10 = (y0 * srcW + x1) * 4;
+      const i01 = (y1 * srcW + x0) * 4;
+      const i11 = (y1 * srcW + x1) * 4;
+
+      const outIdx = dstRowOff + dx * 4;
+      dstData[outIdx] =
+        srcData[i00]! * w00 + srcData[i10]! * w10 + srcData[i01]! * w01 + srcData[i11]! * w11;
+      dstData[outIdx + 1] =
+        srcData[i00 + 1]! * w00 +
+        srcData[i10 + 1]! * w10 +
+        srcData[i01 + 1]! * w01 +
+        srcData[i11 + 1]! * w11;
+      dstData[outIdx + 2] =
+        srcData[i00 + 2]! * w00 +
+        srcData[i10 + 2]! * w10 +
+        srcData[i01 + 2]! * w01 +
+        srcData[i11 + 2]! * w11;
+      dstData[outIdx + 3] = Math.round(
+        (srcData[i00 + 3]! * w00 +
+          srcData[i10 + 3]! * w10 +
+          srcData[i01 + 3]! * w01 +
+          srcData[i11 + 3]! * w11) *
+          coverage,
+      );
+    }
+  }
+
+  dstCtx.putImageData(outImg, 0, 0);
+  ctx.drawImage(dstCanvas, minX, minY);
 }
 
 /** Badge pills in the composition's corners and image layers placed by tile fractions. */
@@ -534,6 +703,66 @@ export function drawDeviceBacklight(
 }
 
 /**
+ * Builds a solid silhouette canvas for a 3D angled device (filling the inner screen quad
+ * and compositing the bezel silhouette on top so the cutout leaves no shadow hole).
+ */
+function create3dSilhouette(
+  frameW: number,
+  frameH: number,
+  localQuad: Quad2D,
+  bezel: Image | null | undefined,
+  cornerFrac = 0.14,
+): Canvas {
+  const sil = createCanvas(frameW, frameH);
+  const sCtx = sil.getContext("2d");
+
+  const [tl, tr, br, bl] = localQuad;
+  const lerp = (a: readonly [number, number], b: readonly [number, number], t: number) =>
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as const;
+
+  const t = bezel ? 0 : Math.min(0.25, Math.max(0.04, cornerFrac));
+  sCtx.fillStyle = "#000000";
+  sCtx.beginPath();
+  if (t > 0) {
+    const tlStart = lerp(tl, bl, t);
+    const tlEnd = lerp(tl, tr, t);
+    const trStart = lerp(tr, tl, t);
+    const trEnd = lerp(tr, br, t);
+    const brStart = lerp(br, tr, t);
+    const brEnd = lerp(br, bl, t);
+    const blStart = lerp(bl, br, t);
+    const blEnd = lerp(bl, tl, t);
+    sCtx.moveTo(tlEnd[0], tlEnd[1]);
+    sCtx.lineTo(trStart[0], trStart[1]);
+    sCtx.quadraticCurveTo(tr[0], tr[1], trEnd[0], trEnd[1]);
+    sCtx.lineTo(brStart[0], brStart[1]);
+    sCtx.quadraticCurveTo(br[0], br[1], brEnd[0], brEnd[1]);
+    sCtx.lineTo(blStart[0], blStart[1]);
+    sCtx.quadraticCurveTo(bl[0], bl[1], blEnd[0], blEnd[1]);
+    sCtx.lineTo(tlStart[0], tlStart[1]);
+    sCtx.quadraticCurveTo(tl[0], tl[1], tlEnd[0], tlEnd[1]);
+  } else {
+    sCtx.moveTo(tl[0], tl[1]);
+    sCtx.lineTo(tr[0], tr[1]);
+    sCtx.lineTo(br[0], br[1]);
+    sCtx.lineTo(bl[0], bl[1]);
+  }
+  sCtx.closePath();
+  sCtx.fill();
+
+  if (bezel) {
+    const bezelMask = createCanvas(frameW, frameH);
+    const bCtx = bezelMask.getContext("2d");
+    bCtx.drawImage(bezel, 0, 0, frameW, frameH);
+    bCtx.globalCompositeOperation = "source-in";
+    bCtx.fillStyle = "#000000";
+    bCtx.fillRect(0, 0, frameW, frameH);
+    sCtx.drawImage(bezelMask, 0, 0);
+  }
+  return sil;
+}
+
+/**
  * Draws realistic drop shadows behind the device frame (sharp contact + soft ambient).
  */
 export function drawDeviceShadow(
@@ -541,8 +770,53 @@ export function drawDeviceShadow(
   device: Composition["devices"][number],
   tile: { width: number },
   isBezel: boolean,
+  bezel?: Image | null,
 ) {
   const { frame, screen } = device;
+
+  if (device.screenQuad) {
+    const fw = Math.max(1, Math.round(frame.width));
+    const fh = Math.max(1, Math.round(frame.height));
+    const localQuad: Quad2D = [
+      [device.screenQuad[0][0] - frame.left, device.screenQuad[0][1] - frame.top],
+      [device.screenQuad[1][0] - frame.left, device.screenQuad[1][1] - frame.top],
+      [device.screenQuad[2][0] - frame.left, device.screenQuad[2][1] - frame.top],
+      [device.screenQuad[3][0] - frame.left, device.screenQuad[3][1] - frame.top],
+    ];
+    const sil = create3dSilhouette(fw, fh, localQuad, isBezel ? bezel : null);
+    const OFFSCREEN = 20000;
+
+    if (!isBezel) {
+      ctx.save();
+      ctx.shadowColor = SCREEN_SHADOW.color;
+      ctx.shadowBlur = tile.width * SCREEN_SHADOW.blur;
+      ctx.shadowOffsetX = OFFSCREEN;
+      ctx.shadowOffsetY = tile.width * SCREEN_SHADOW.offsetY;
+      ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+      ctx.restore();
+      return;
+    }
+
+    // Contact shadow along angled silhouette
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = tile.width * 0.022;
+    ctx.shadowOffsetX = OFFSCREEN;
+    ctx.shadowOffsetY = tile.width * 0.016;
+    ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+    ctx.restore();
+
+    // Diffused ambient shadow along angled silhouette
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = tile.width * 0.085;
+    ctx.shadowOffsetX = OFFSCREEN;
+    ctx.shadowOffsetY = tile.width * 0.04;
+    ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+    ctx.restore();
+    return;
+  }
+
   if (!isBezel) {
     ctx.save();
     ctx.shadowColor = SCREEN_SHADOW.color;
