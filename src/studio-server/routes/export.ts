@@ -1,7 +1,13 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { BANNER_SPECS, type BannerType, renderBannerCanvas } from "../../banner.ts";
+import {
+  BANNER_SPECS,
+  type BannerFrame3d,
+  type BannerMockupStyle,
+  type BannerType,
+  renderBannerCanvas,
+} from "../../banner.ts";
 import { applyDesign, loadConfig } from "../../config.ts";
 import { exec } from "../../exec.ts";
 import { resizePngBuffer } from "../../image.ts";
@@ -745,9 +751,14 @@ export function bannerExportHandler(api: StudioApi): Handler {
         const layout = (body.layout || url.searchParams.get("layout") || "split") as
           | "split"
           | "center";
-        const mockupStyle = (body.mockupStyle || url.searchParams.get("mockupStyle") || "card") as
-          | "card"
-          | "screen";
+        const rawMockupStyle = body.mockupStyle || url.searchParams.get("mockupStyle") || "card";
+        const mockupStyle: BannerMockupStyle =
+          rawMockupStyle === "3d" ? "3d" : rawMockupStyle === "screen" ? "screen" : "card";
+        const rawFrame3d = body.frame3d || url.searchParams.get("frame3d") || "auto";
+        const frame3d: BannerFrame3d =
+          rawFrame3d === "17-pro-3d-titanium" || rawFrame3d === "17-pro-3d-titanium-left"
+            ? rawFrame3d
+            : "auto";
 
         const scale = Number(body.scale || url.searchParams.get("scale") || 1) as 1 | 2;
         const retina =
@@ -799,6 +810,7 @@ export function bannerExportHandler(api: StudioApi): Handler {
           customBackground,
           layout,
           mockupStyle,
+          frame3d,
           scale: retina ? 2 : 1,
           retina,
         });

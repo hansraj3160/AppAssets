@@ -22,6 +22,8 @@ import { Input } from "../ui/input";
 import {
   type BannerBenefit,
   type BannerFormatMeta,
+  type BannerFrame3d,
+  type BannerMockupStyle,
   KICKER_COLOR_SWATCHES,
   LOGO_COLOR_SWATCHES,
   QUICK_KICKER_CHIPS,
@@ -68,8 +70,10 @@ export interface BannerSidebarControlsProps {
   onCustomTaglineChange: (val: string) => void;
   benefits: BannerBenefit[];
   onBenefitsChange: (next: BannerBenefit[]) => void;
-  mockupStyle: "card" | "screen";
-  onMockupStyleChange: (style: "card" | "screen") => void;
+  mockupStyle: BannerMockupStyle;
+  onMockupStyleChange: (style: BannerMockupStyle) => void;
+  frame3d: BannerFrame3d;
+  onFrame3dChange: (frame3d: BannerFrame3d) => void;
   textColorMode: "auto" | "light" | "dark" | "custom";
   onTextColorModeChange: (mode: "auto" | "light" | "dark" | "custom") => void;
   customTextColor: string;
@@ -127,6 +131,8 @@ export const BannerSidebarControls = memo(function BannerSidebarControls(
     onBenefitsChange,
     mockupStyle,
     onMockupStyleChange,
+    frame3d,
+    onFrame3dChange,
     textColorMode,
     onTextColorModeChange,
     customTextColor,
@@ -292,7 +298,76 @@ export const BannerSidebarControls = memo(function BannerSidebarControls(
         </div>
       </div>
 
-      {/* 3. Marketing Content Hierarchy */}
+      {/* 3. Mockup Style */}
+      <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold text-foreground">Mockup Style</span>
+          <div className="grid grid-cols-3 gap-1 bg-muted/60 p-1 rounded-xl border border-border/60">
+            <button
+              type="button"
+              onClick={() => onMockupStyleChange("screen")}
+              className={`py-1.5 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
+                mockupStyle === "screen"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              2D Frame
+            </button>
+            <button
+              type="button"
+              onClick={() => onMockupStyleChange("3d")}
+              className={`py-1.5 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
+                mockupStyle === "3d"
+                  ? "bg-background text-sky-600 dark:text-sky-400 shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              3D Frame
+            </button>
+            <button
+              type="button"
+              onClick={() => onMockupStyleChange("card")}
+              className={`py-1.5 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
+                mockupStyle === "card"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Full Card
+            </button>
+          </div>
+          {mockupStyle === "3d" ? (
+            <div className="flex flex-col gap-1 pt-1">
+              <span className="text-[10px] font-medium text-muted-foreground">3D Titanium Angle</span>
+              <div className="grid grid-cols-3 gap-1 bg-muted/40 p-1 rounded-lg border border-border/50">
+                {(
+                  [
+                    { key: "auto", label: "Auto Fan" },
+                    { key: "17-pro-3d-titanium", label: "Right 3D" },
+                    { key: "17-pro-3d-titanium-left", label: "Left 3D" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => onFrame3dChange(opt.key)}
+                    className={`py-1 text-[10px] font-semibold rounded-md transition-all cursor-pointer ${
+                      frame3d === opt.key
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 4. Marketing Content Hierarchy */}
       <div className="flex flex-col gap-2.5 pt-2 border-t border-border/60">
         <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <Layers className="size-3.5 text-purple-500" />
@@ -598,37 +673,6 @@ export const BannerSidebarControls = memo(function BannerSidebarControls(
               />
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* 4. Mockup Style */}
-      <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-foreground">Mockup Style</span>
-          <div className="grid grid-cols-2 gap-1.5 bg-muted/60 p-1 rounded-xl border border-border/60">
-            <button
-              type="button"
-              onClick={() => onMockupStyleChange("screen")}
-              className={`py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mockupStyle === "screen"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Device Screen
-            </button>
-            <button
-              type="button"
-              onClick={() => onMockupStyleChange("card")}
-              className={`py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mockupStyle === "card"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Full Card
-            </button>
-          </div>
         </div>
       </div>
 

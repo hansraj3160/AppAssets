@@ -863,7 +863,7 @@ export function StudioWorkspace({
 
               <main
                 data-tour="canvas-stage"
-                className="relative grid flex-1 place-items-center overflow-auto p-3 sm:p-6 md:p-10"
+                className="relative flex min-w-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden p-3 sm:p-6 md:p-10"
                 onDragEnter={(e) => {
                   if (e.dataTransfer.types.includes("Files")) {
                     e.preventDefault();
@@ -989,7 +989,7 @@ export function StudioWorkspace({
                       />
                     </Suspense>
                   ) : (
-                    <div className="w-full max-w-[1400px]">
+                    <div className="my-auto w-full min-w-0 max-w-[1400px]">
                       <Strip
                         manifest={manifest}
                         design={design}

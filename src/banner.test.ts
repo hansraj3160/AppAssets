@@ -117,4 +117,57 @@ describe("banner app name resolution", () => {
     expect(Buffer.isBuffer(buf)).toBe(true);
     expect(buf.length).toBeGreaterThan(1000);
   });
+
+  test("renders 1024x500 feature graphic with 3D titanium frames (trio auto fan)", async () => {
+    const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+
+    const root = await mkdtemp(join(tmpdir(), "appassets-banner-3d-"));
+    const outDir = join(root, "out");
+    const rawDir = join(outDir, "raw", "iphone-6.9");
+    await mkdir(rawDir, { recursive: true });
+
+    try {
+      const shot = createCanvas(400, 860);
+      const sCtx = shot.getContext("2d");
+      sCtx.fillStyle = "#2563EB";
+      sCtx.fillRect(0, 0, 400, 860);
+      await writeFile(join(rawDir, "home.png"), shot.toBuffer("image/png"));
+
+      const cfg: LoadedConfig = {
+        ...baseConfig,
+        root,
+        outDir,
+        store: {
+          name: "SavvyDivvy",
+          subtitle: { "en-US": "Track Your Finances" },
+          developer: "Zunava",
+          category: "Finance & Banking",
+          rating: 5,
+          ratingCount: "1",
+          ageRating: "4+",
+          price: "Free",
+          description: { "en-US": "Finance tracker" },
+        },
+      };
+
+      const buf = await renderBannerCanvas({
+        cfg,
+        type: "google-play",
+        deviceCount: "trio",
+        mockupStyle: "3d",
+        frame3d: "auto",
+        customTitle: "SavvyDivvy",
+      });
+
+      expect(Buffer.isBuffer(buf)).toBe(true);
+      const img = await loadImage(buf);
+      expect(img.width).toBe(1024);
+      expect(img.height).toBe(500);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

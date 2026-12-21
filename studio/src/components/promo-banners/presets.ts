@@ -273,6 +273,9 @@ export interface PromoBannersStudioProps {
   appInfo?: AppInfo;
 }
 
+export type BannerMockupStyle = "card" | "screen" | "3d";
+export type BannerFrame3d = "auto" | "17-pro-3d-titanium" | "17-pro-3d-titanium-left";
+
 export interface ClientBannerRenderOptions {
   activeFormat: BannerFormatMeta;
   selectedFormat: BannerFormat;
@@ -293,7 +296,7 @@ export interface ClientBannerRenderOptions {
   customHeadline: string;
   customTagline: string;
   benefits: BannerBenefit[];
-  mockupStyle: "card" | "screen";
+  mockupStyle: BannerMockupStyle;
   deviceCount: "single" | "duo" | "trio";
   activeCaptureUrl?: string;
   secondaryCaptureUrl?: string;

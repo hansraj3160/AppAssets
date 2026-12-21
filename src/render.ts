@@ -427,7 +427,7 @@ function prepareCoverCapture(
  * Warps a rectangular capture into a 3D perspective `screenQuad` via exact inverse
  * homography with bilinear texture filtering and anti-aliased 3D rounded corners.
  */
-function drawWarpedCapture(
+export function drawWarpedCapture(
   ctx: SKRSContext2D,
   capture: Image,
   screenQuad: Quad2D,

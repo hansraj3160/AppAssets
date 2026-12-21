@@ -1,5 +1,5 @@
 import { Check, Tag, Trash2, X } from "lucide-react";
-import { AnimatePresence, Reorder } from "motion/react";
+import { Reorder } from "motion/react";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { isTemplateKey, type LayoutKey, resolveScenes } from "../../../src/layouts";
@@ -15,8 +15,6 @@ import { SceneTransformPopover } from "./SceneTransformPopover";
 import {
   downloadSingleScreenshot,
   MAX_SCREENSHOTS,
-  PAGE_SIZE,
-  pageSlide,
   rankOf,
   readFileData,
   type StripEntry,
@@ -682,42 +680,47 @@ export const Strip = memo(function Strip({
     ],
   );
 
-  const pageCells = useMemo(() => {
+  const cells = useMemo(() => {
     type Cell = { sceneId?: string; tiles: number[] };
-    const cells: Cell[] = [];
+    const out: Cell[] = [];
     entries.forEach((entry, i) => {
-      const last = cells[cells.length - 1];
+      const last = out[out.length - 1];
       if (entry.sceneId === undefined && last?.sceneId !== undefined && entry.key.includes("#")) {
         last.tiles.push(i);
       } else {
-        cells.push({ sceneId: entry.sceneId, tiles: [i] });
+        out.push({ sceneId: entry.sceneId, tiles: [i] });
       }
     });
-    const pagesArr: Cell[][] = [[]];
-    for (const cell of cells) {
-      const current = pagesArr[pagesArr.length - 1];
-      const used = current.reduce((n, c) => n + c.tiles.length, 0);
-      if (used + cell.tiles.length > PAGE_SIZE && current.length > 0) pagesArr.push([cell]);
-      else current.push(cell);
-    }
-    const lastPageUsed = pagesArr[pagesArr.length - 1].reduce((n, c) => n + c.tiles.length, 0);
-    if (lastPageUsed === PAGE_SIZE && entries.length < MAX_SCREENSHOTS) {
-      pagesArr.push([]);
-    }
-    return pagesArr;
+    return out;
   }, [entries]);
 
-  const pages = pageCells.length;
-  const [page, setPage] = useState(0);
-  const [direction, setDirection] = useState(0);
-  const turnPage = useCallback((delta: number) => {
-    setDirection(delta);
-    setPage((p) => p + delta);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollButtons = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   }, []);
 
   useEffect(() => {
-    if (page > pages - 1) setPage(pages - 1);
-  }, [page, pages]);
+    updateScrollButtons();
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(updateScrollButtons);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [updateScrollButtons]);
+
+  const scrollByStep = useCallback((delta: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(220, Math.round(el.clientWidth * 0.45));
+    el.scrollBy({ left: delta * step, behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     if (open !== null && open > entries.length - 1) {
@@ -730,15 +733,10 @@ export const Strip = memo(function Strip({
 
   if (entries.length === 0) return null;
 
-  const visible = pageCells[Math.min(page, pages - 1)] || [];
-  const visibleIds = visible.flatMap((c) => (c.sceneId ? [c.sceneId] : []));
-  const columns = PAGE_SIZE;
-  const tilesUsedOnPage = visible.reduce((n, c) => n + c.tiles.length, 0);
-  const isLastPage = page === pages - 1;
-  const showImportCard =
-    isLastPage && tilesUsedOnPage < columns && entries.length < MAX_SCREENSHOTS;
+  const visibleIds = cells.flatMap((c) => (c.sceneId ? [c.sceneId] : []));
+  const showImportCard = entries.length < MAX_SCREENSHOTS;
 
-  const reorderPage = (ids: string[]) => {
+  const reorderAll = (ids: string[]) => {
     const queue = [...ids];
     onReorder(scenes.map((s) => (visibleIds.includes(s.id) ? queue.shift()! : s.id)));
   };
@@ -764,17 +762,17 @@ export const Strip = memo(function Strip({
               : undefined));
 
     return (
-      <div key={entry.key} className="flex flex-col gap-1.5 w-full">
+      <div key={entry.key} className="flex w-[204px] shrink-0 flex-col gap-1.5 sm:w-[216px]">
         {entry.key !== "preview" && targetId ? (
-          <div className="flex items-center justify-between px-0.5 text-xs select-none">
-            <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-nowrap items-center justify-between gap-1 px-0.5 text-xs select-none">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleSelect(entry.key);
                 }}
-                className={`size-4 rounded flex items-center justify-center border transition-all cursor-pointer ${
+                className={`size-3.5 rounded flex items-center justify-center border transition-all cursor-pointer ${
                   isSelected
                     ? "bg-[#FF6B00] border-[#FF6B00] text-white shadow-xs"
                     : "border-border/80 bg-background/80 hover:border-[#FF6B00] text-transparent"
@@ -784,11 +782,11 @@ export const Strip = memo(function Strip({
               >
                 <Check className="size-2.5 stroke-[3]" />
               </button>
-              <span className="text-[10px] font-bold font-mono tracking-wider text-muted-foreground/70 px-1.5 py-0.5 rounded-md bg-muted/60 border border-border/50">
+              <span className="text-[9.5px] font-bold font-mono tracking-tight text-muted-foreground/70 px-1 py-0 rounded bg-muted/60 border border-border/50">
                 #{i + 1}
               </span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-nowrap items-center justify-end gap-0.5">
               <SceneBackgroundPopover
                 value={customBg}
                 globalBackground={background}
@@ -836,7 +834,7 @@ export const Strip = memo(function Strip({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={`h-7 px-2 gap-1 rounded-lg text-[10px] font-medium border shadow-2xs cursor-pointer transition-all ${
+                    className={`h-5.5 px-1 gap-0.5 rounded text-[9.5px] font-medium border shadow-2xs cursor-pointer transition-all shrink-0 ${
                       currentBadge
                         ? "border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400"
                         : "border-border/80 bg-background/90 text-muted-foreground hover:text-foreground"
@@ -844,7 +842,7 @@ export const Strip = memo(function Strip({
                     title="Add or edit badge"
                   >
                     <Tag className="size-2.5 text-amber-500 shrink-0" />
-                    <span>{currentBadge ? "Badge" : "+Badge"}</span>
+                    <span>Badge</span>
                   </Button>
                 }
               />
@@ -905,83 +903,80 @@ export const Strip = memo(function Strip({
         />
       )}
 
-      <div className="relative">
-        <div className="-mx-2 overflow-x-clip px-2">
-          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-            <Reorder.Group
-              key={page}
-              axis="x"
-              values={visibleIds}
-              onReorder={reorderPage}
-              aria-label="Screenshots, drag to reorder"
-              className="grid w-full list-none items-start gap-4 p-0"
-              style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-              custom={direction}
-              variants={pageSlide}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ type: "tween", duration: 0.25, ease: "easeInOut" }}
-            >
-              {visible.map((cell) =>
-                cell.sceneId ? (
-                  <Reorder.Item
-                    key={cell.sceneId}
-                    value={cell.sceneId}
-                    className="relative grid gap-4"
-                    style={{
-                      zIndex: lifting === cell.sceneId ? 10 : undefined,
-                      gridColumn: `span ${cell.tiles.length}`,
-                      gridTemplateColumns: `repeat(${cell.tiles.length}, minmax(0, 1fr))`,
-                    }}
-                    animate={{ scale: lifting === cell.sceneId ? 1.04 : 1 }}
-                    onDragStart={() => {
-                      dragged.current = true;
-                      setLifting(cell.sceneId ?? null);
-                    }}
-                    onDragEnd={() => {
-                      setLifting(null);
-                      setTimeout(() => {
-                        dragged.current = false;
-                      }, 0);
-                    }}
-                  >
-                    {cell.tiles.map(tileAt)}
-                  </Reorder.Item>
-                ) : (
-                  <li key={entries[cell.tiles[0]].key}>{tileAt(cell.tiles[0])}</li>
-                ),
-              )}
+      <div className="relative w-full min-w-0">
+        <div
+          ref={scrollRef}
+          data-testid="strip-scroll-container"
+          onScroll={updateScrollButtons}
+          className="w-full overflow-x-auto pb-3 scroll-smooth [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]"
+        >
+          <Reorder.Group
+            axis="x"
+            values={visibleIds}
+            onReorder={reorderAll}
+            aria-label="Screenshots, drag to reorder"
+            className="flex w-max min-w-full list-none items-start gap-4 px-1 py-0.5"
+          >
+            {cells.map((cell) =>
+              cell.sceneId ? (
+                <Reorder.Item
+                  key={cell.sceneId}
+                  value={cell.sceneId}
+                  className="relative flex shrink-0 items-start gap-4"
+                  style={{
+                    zIndex: lifting === cell.sceneId ? 10 : undefined,
+                  }}
+                  animate={{ scale: lifting === cell.sceneId ? 1.03 : 1 }}
+                  onDragStart={() => {
+                    dragged.current = true;
+                    setLifting(cell.sceneId ?? null);
+                  }}
+                  onDragEnd={() => {
+                    setLifting(null);
+                    setTimeout(() => {
+                      dragged.current = false;
+                    }, 0);
+                  }}
+                >
+                  {cell.tiles.map(tileAt)}
+                </Reorder.Item>
+              ) : (
+                <li key={entries[cell.tiles[0]].key} className="shrink-0">
+                  {tileAt(cell.tiles[0])}
+                </li>
+              ),
+            )}
 
-              {showImportCard && (
-                <ImportTileCard
-                  nextIndex={entries.length + 1}
-                  width={tileSpec.screenshot.width}
-                  height={tileSpec.screenshot.height}
-                  isImporting={isImporting}
-                  importDragOver={importDragOver}
-                  importInputRef={importInputRef}
-                  onDragOverChange={setImportDragOver}
-                  onImportFiles={handleImportFiles}
-                />
-              )}
-            </Reorder.Group>
-          </AnimatePresence>
+            {showImportCard && (
+              <ImportTileCard
+                nextIndex={entries.length + 1}
+                width={tileSpec.screenshot.width}
+                height={tileSpec.screenshot.height}
+                isImporting={isImporting}
+                importDragOver={importDragOver}
+                importInputRef={importInputRef}
+                onDragOverChange={setImportDragOver}
+                onImportFiles={handleImportFiles}
+              />
+            )}
+          </Reorder.Group>
         </div>
 
-        {pages > 1 ? (
+        {canScrollLeft || canScrollRight ? (
           <>
             <PagerButton
               side="left"
+              inset
               label="Previous screenshots"
-              disabled={page === 0}
-              onClick={() => turnPage(-1)}
+              disabled={!canScrollLeft}
+              onClick={() => scrollByStep(-1)}
             />
             <PagerButton
               side="right"
+              inset
               label="Next screenshots"
-              disabled={page === pages - 1}
-              onClick={() => turnPage(1)}
+              disabled={!canScrollRight}
+              onClick={() => scrollByStep(1)}
             />
           </>
         ) : null}

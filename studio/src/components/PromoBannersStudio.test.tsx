@@ -125,4 +125,31 @@ describe("PromoBannersStudio", () => {
 
     clickSpy.mockRestore();
   });
+
+  it("supports switching to 3D Frame and selecting 3D Titanium Angle in Feature Graphic", async () => {
+    const user = userEvent.setup();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <PromoBannersStudio {...createBannerProps()} />
+      </StudioActionsContext.Provider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "3D Frame" }));
+    expect(screen.getByText("3D Titanium Angle")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Left 3D" }));
+
+    await user.click(screen.getByRole("button", { name: /Download PNG/i }));
+
+    await waitFor(() => {
+      const exportCall = mockApiFetch.mock.calls.find(([url]) => url === "/api/export-banner");
+      expect(exportCall).toBeTruthy();
+      const body = JSON.parse(exportCall![1].body as string);
+      expect(body.mockupStyle).toBe("3d");
+      expect(body.frame3d).toBe("17-pro-3d-titanium-left");
+    });
+
+    clickSpy.mockRestore();
+  });
 });

@@ -157,6 +157,7 @@ const DeviceView = memo(function DeviceView({
   missing,
   backlight,
   assetVersion,
+  stackIndex = 1,
   interactive,
   currentScale = 1,
   currentRotate = 0,
@@ -169,6 +170,7 @@ const DeviceView = memo(function DeviceView({
   missing: string | undefined;
   backlight?: boolean | BacklightConfig;
   assetVersion?: number;
+  stackIndex?: number;
   interactive?: boolean;
   currentScale?: number;
   currentRotate?: number;
@@ -194,6 +196,11 @@ const DeviceView = memo(function DeviceView({
     if (!onTransform || !frameRef.current) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore synthetic events without active pointerId
+    }
     const rect = frameRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -227,6 +234,11 @@ const DeviceView = memo(function DeviceView({
     if (!onTransform || !frameRef.current) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore synthetic events without active pointerId
+    }
     const rect = frameRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -361,6 +373,8 @@ const DeviceView = memo(function DeviceView({
         top: h(frame.top),
         width: w(frame.width),
         height: h(frame.height),
+        zIndex: stackIndex,
+        isolation: "isolate",
         transform: device.rotate ? `rotate(${device.rotate}deg)` : undefined,
       }}
     >
@@ -489,7 +503,7 @@ const DeviceView = memo(function DeviceView({
               onPointerDown={beginRotateDrag}
               onKeyDown={handleHandleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className="pointer-events-auto flex size-6 cursor-grab items-center justify-center rounded-full border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-110 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="pointer-events-auto touch-none flex size-6 cursor-grab items-center justify-center rounded-full border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-110 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <RotateCw className="size-3.5" />
             </button>
@@ -503,28 +517,28 @@ const DeviceView = memo(function DeviceView({
             [
               {
                 id: "tl",
-                pos: "-top-2.5 -left-2.5",
+                pos: `${frame.top < tile.height * 0.04 ? "top-1" : "-top-2.5"} ${frame.left < tile.width * 0.04 ? "left-1" : "-left-2.5"}`,
                 cursor: "cursor-nwse-resize",
                 label: "Resize device from top-left corner",
                 Icon: ArrowUpLeft,
               },
               {
                 id: "tr",
-                pos: "-top-2.5 -right-2.5",
+                pos: `${frame.top < tile.height * 0.04 ? "top-1" : "-top-2.5"} ${frame.left + frame.width > tile.width * 0.96 ? "right-1" : "-right-2.5"}`,
                 cursor: "cursor-nesw-resize",
                 label: "Resize device from top-right corner",
                 Icon: ArrowUpRight,
               },
               {
                 id: "bl",
-                pos: "-bottom-2.5 -left-2.5",
+                pos: `${frame.top + frame.height > tile.height * 0.96 ? "bottom-1" : "-bottom-2.5"} ${frame.left < tile.width * 0.04 ? "left-1" : "-left-2.5"}`,
                 cursor: "cursor-nesw-resize",
                 label: "Resize device from bottom-left corner",
                 Icon: ArrowDownLeft,
               },
               {
                 id: "br",
-                pos: "-bottom-2.5 -right-2.5",
+                pos: `${frame.top + frame.height > tile.height * 0.96 ? "bottom-1" : "-bottom-2.5"} ${frame.left + frame.width > tile.width * 0.96 ? "right-1" : "-right-2.5"}`,
                 cursor: "cursor-nwse-resize",
                 label: "Resize device from bottom-right corner",
                 Icon: ArrowDownRight,
@@ -541,7 +555,7 @@ const DeviceView = memo(function DeviceView({
               onPointerDown={beginCornerDrag}
               onKeyDown={handleHandleKeyDown}
               onClick={(e) => e.stopPropagation()}
-              className={`pointer-events-auto absolute ${pos} flex size-5 ${cursor} items-center justify-center rounded-md border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+              className={`pointer-events-auto touch-none absolute ${pos} flex size-5 ${cursor} items-center justify-center rounded-md border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
             >
               <Icon className="size-3 stroke-[2.5]" />
             </button>
@@ -750,25 +764,33 @@ export const ScreenshotScene = memo(function ScreenshotScene({
           color={headlineColor}
         />
 
-        {c.devices.map((device) => {
-          const url = device.capture === "secondary" ? secondCaptureUrl : captureUrl;
-          return (
-            <DeviceView
-              key={`${device.capture}-${device.frame.left}-${device.frame.top}`}
-              device={device}
-              tile={tile}
-              frameUrl={screenOnly ? null : frameUrl}
-              captureUrl={url}
-              missing={url ? undefined : (secondSceneId ?? "secondScene")}
-              backlight={theme.deviceBacklight}
-              assetVersion={assetVersion}
-              interactive={Boolean(onTransform)}
-              currentScale={deviceScale ?? 1}
-              currentRotate={deviceRotate ?? 0}
-              onTransform={onTransform}
-            />
-          );
-        })}
+        {(() => {
+          const seen = new Map<string, number>();
+          let layer = 0;
+          return c.devices.map((device) => {
+            const occ = (seen.get(device.capture) ?? 0) + 1;
+            seen.set(device.capture, occ);
+            layer += 1;
+            const url = device.capture === "secondary" ? secondCaptureUrl : captureUrl;
+            return (
+              <DeviceView
+                key={`${device.capture}-${occ}`}
+                device={device}
+                tile={tile}
+                frameUrl={screenOnly ? null : frameUrl}
+                captureUrl={url}
+                missing={url ? undefined : (secondSceneId ?? "secondScene")}
+                backlight={theme.deviceBacklight}
+                assetVersion={assetVersion}
+                stackIndex={layer}
+                interactive={Boolean(onTransform)}
+                currentScale={deviceScale ?? 1}
+                currentRotate={deviceRotate ?? 0}
+                onTransform={onTransform}
+              />
+            );
+          });
+        })()}
       </div>
 
       <Decorations

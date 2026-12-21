@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioActionsContext } from "../context/StudioContext";
 import {
@@ -52,6 +53,33 @@ function createStripProps(overrides: Partial<StripProps> = {}): StripProps {
     onToast: vi.fn(),
     ...overrides,
   };
+}
+
+function StatefulTransformStrip({
+  onUpdate,
+}: {
+  onUpdate: (next: { scale?: number; rotate?: number } | undefined) => void;
+}) {
+  const [sceneTransforms, setSceneTransforms] = useState<
+    Record<string, { scale?: number; rotate?: number }>
+  >({});
+  const props = createStripProps({
+    sceneTransforms,
+    onSceneTransform: (id, next) => {
+      onUpdate(next);
+      setSceneTransforms((prev) => {
+        const copy = { ...prev };
+        if (next) copy[id] = next;
+        else delete copy[id];
+        return copy;
+      });
+    },
+  });
+  return (
+    <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+      <Strip {...props} />
+    </StudioActionsContext.Provider>
+  );
 }
 
 describe("Strip", () => {
@@ -217,15 +245,11 @@ describe("Strip", () => {
     expect(onApplyTransformAll).toHaveBeenCalledWith({ scale: 1.15, rotate: 15 });
   });
 
-  it("renders 4-corner resize arrow and rotate handles in Lightbox and responds to keyboard & pointer", async () => {
+  it("renders 4-corner resize arrow and rotate handles in Lightbox and keeps dragging/resizing smoothly across re-renders", async () => {
     const user = userEvent.setup();
-    const onSceneTransform = vi.fn();
-    const props = createStripProps({ onSceneTransform });
-    render(
-      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
-        <Strip {...props} />
-      </StudioActionsContext.Provider>,
-    );
+    const updates: Array<{ scale?: number; rotate?: number } | undefined> = [];
+
+    render(<StatefulTransformStrip onUpdate={(next) => updates.push(next)} />);
 
     // Closed tiles stay clean without transform handles
     expect(screen.queryByTestId("device-transform-handles")).toBeNull();
@@ -241,12 +265,56 @@ describe("Strip", () => {
     expect(screen.getByTestId("corner-handle-br")).toBeInTheDocument();
     const rot = screen.getByTestId("rotate-handle");
 
+    // Repeated keyboard ArrowUp & ArrowDown keep working smoothly without losing focus
     tl.focus();
-    await user.keyboard("{ArrowUp}");
-    expect(onSceneTransform).toHaveBeenCalledWith("home", { scale: 1.05, rotate: 0 });
+    await user.keyboard("{ArrowUp}{ArrowUp}{ArrowDown}");
+    expect(updates.at(-1)).toEqual({ scale: 1.05, rotate: 0 });
+    expect(document.activeElement).toBe(tl);
+
+    // Continuous pointer drag across multiple pointermoves must NOT abort on re-render
+    const handlesOverlay = screen.getByTestId("device-transform-handles");
+    const frameDiv = handlesOverlay.parentElement!;
+    vi.spyOn(frameDiv, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 200,
+      height: 400,
+      right: 300,
+      bottom: 500,
+      x: 100,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+    // Center is (200, 300). Top-left corner start at (100, 200) -> dist = hypot(-100,-100)
+    fireEvent.pointerDown(tl, { clientX: 100, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 80, clientY: 180 });
+    const afterFirstMove = updates.at(-1);
+    expect(afterFirstMove?.scale).toBeGreaterThan(1.05);
+
+    fireEvent.pointerMove(window, { clientX: 60, clientY: 160 });
+    const afterSecondMove = updates.at(-1);
+    expect(afterSecondMove?.scale).toBeGreaterThan(afterFirstMove!.scale!);
+    fireEvent.pointerUp(window);
 
     rot.focus();
     await user.keyboard("{ArrowRight}");
-    expect(onSceneTransform).toHaveBeenCalledWith("home", { scale: 1, rotate: 5 });
+    expect(updates.at(-1)?.rotate).toBe(5);
+  });
+
+  it("isolates multi-device stacking contexts in duo/trio layouts so rear frames never bleed over front screens", () => {
+    const props = createStripProps({
+      layout: "duo",
+    });
+    const { container } = render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    const isolatedLayers = Array.from(container.querySelectorAll('[style*="isolation: isolate"]'));
+    expect(isolatedLayers.length).toBeGreaterThanOrEqual(2);
+    expect((isolatedLayers[0] as HTMLElement).style.zIndex).toBe("1");
+    expect((isolatedLayers[1] as HTMLElement).style.zIndex).toBe("2");
   });
 });

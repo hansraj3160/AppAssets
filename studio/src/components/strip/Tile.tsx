@@ -264,8 +264,8 @@ export const ImportTileCard = memo(function ImportTileCard({
   onImportFiles: (files: FileList | File[]) => void;
 }) {
   return (
-    <li key="import-card" className="flex flex-col gap-1.5 w-full list-none">
-      <div className="flex items-center justify-between px-0.5 text-xs select-none h-7">
+    <li key="import-card" className="flex w-[204px] shrink-0 flex-col gap-1.5 list-none sm:w-[216px]">
+      <div className="flex items-center justify-between px-0.5 text-xs select-none h-6">
         <span className="text-[10px] font-bold font-mono tracking-wider text-muted-foreground/60 px-1.5 py-0.5 rounded-md bg-muted/40 border border-border/40">
           #{nextIndex}
         </span>

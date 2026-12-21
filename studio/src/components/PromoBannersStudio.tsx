@@ -11,6 +11,8 @@ import {
   type BannerBenefit,
   type BannerFormat,
   type BannerFormatMeta,
+  type BannerFrame3d,
+  type BannerMockupStyle,
   hexToRgba,
   isLightBackground,
   KICKER_COLOR_SWATCHES,
@@ -26,6 +28,8 @@ export {
   type BannerBenefit,
   type BannerFormat,
   type BannerFormatMeta,
+  type BannerFrame3d,
+  type BannerMockupStyle,
   hexToRgba,
   KICKER_COLOR_SWATCHES,
   KICKER_PRESETS,
@@ -156,7 +160,12 @@ export const PromoBannersStudio = memo(function PromoBannersStudio({
   ]);
 
   const [customBg, setCustomBg] = useState<string | undefined>(undefined);
-  const [mockupStyle, setMockupStyle] = useState<"card" | "screen">("screen");
+  const [mockupStyle, setMockupStyle] = useState<BannerMockupStyle>(() =>
+    frameUrl.includes("3d") ? "3d" : "screen",
+  );
+  const [frame3d, setFrame3d] = useState<BannerFrame3d>(() =>
+    frameUrl.includes("3d-titanium-left") ? "17-pro-3d-titanium-left" : "auto",
+  );
   const [appIconUrl, setAppIconUrl] = useState<string | null>(() => {
     return appInfo?.icon || (design as { appIcon?: string })?.appIcon || null;
   });
@@ -311,6 +320,7 @@ export const PromoBannersStudio = memo(function PromoBannersStudio({
       locale,
       layout: selectedFormat === "instagram-square" ? "center" : "split",
       mockupStyle,
+      frame3d: mockupStyle === "3d" ? frame3d : undefined,
       deviceCount,
       sceneId: selectedSceneId,
       sceneId2: deviceCount !== "single" ? secondarySceneId : undefined,
@@ -384,6 +394,7 @@ export const PromoBannersStudio = memo(function PromoBannersStudio({
     effectiveSubtextColor,
     effectiveTextColor,
     exportResolution,
+    frame3d,
     isDarkText,
     kickerStyle,
     kickerText,
@@ -495,6 +506,7 @@ export const PromoBannersStudio = memo(function PromoBannersStudio({
           safeAreaMargin={safeAreaMargin}
           deviceCount={deviceCount}
           mockupStyle={mockupStyle}
+          frame3d={frame3d}
           appIconUrl={appIconUrl}
           appInitial={appInitial}
           logoBg={logoBg}
@@ -573,6 +585,8 @@ export const PromoBannersStudio = memo(function PromoBannersStudio({
           onBenefitsChange={setBenefits}
           mockupStyle={mockupStyle}
           onMockupStyleChange={setMockupStyle}
+          frame3d={frame3d}
+          onFrame3dChange={setFrame3d}
           textColorMode={textColorMode}
           onTextColorModeChange={setTextColorMode}
           customTextColor={customTextColor}

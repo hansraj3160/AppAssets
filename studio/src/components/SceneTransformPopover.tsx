@@ -66,7 +66,7 @@ export function SceneTransformPopover({
   const label = isCustom
     ? [pct !== 100 ? `${pct}%` : "", deg !== 0 ? `${deg > 0 ? `+${deg}` : deg}°` : ""]
         .filter(Boolean)
-        .join(" · ") || "Size"
+        .join(variant === "tile" ? "·" : " · ") || "Size"
     : "Size";
 
   return (
@@ -94,15 +94,15 @@ export function SceneTransformPopover({
             variant="ghost"
             size="sm"
             data-testid="scene-transform-trigger"
-            className={`h-6 gap-1 rounded-full border px-2 text-[10px] font-medium transition-colors ${
+            className={`h-5.5 shrink-0 gap-0.5 rounded border px-1 text-[9.5px] font-medium shadow-2xs transition-colors ${
               isCustom
                 ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
-                : "border-border/60 bg-background/80 text-muted-foreground hover:text-foreground"
+                : "border-border/80 bg-background/90 text-muted-foreground hover:text-foreground"
             }`}
-            title="Resize & rotate device mockup"
+            title={`Resize & rotate device mockup (${pct}%, ${deg > 0 ? `+${deg}` : deg}°)`}
           >
-            <Maximize2 className="h-3 w-3" />
-            <span>{label}</span>
+            <Maximize2 className="h-2.5 w-2.5 shrink-0" />
+            <span className="max-w-[54px] truncate">{label}</span>
           </Button>
         )}
       </PopoverTrigger>

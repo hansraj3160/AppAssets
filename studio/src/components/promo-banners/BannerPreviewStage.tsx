@@ -1,6 +1,8 @@
 import { Image as ImageIcon, Palette, RotateCcw, ShieldCheck, Sparkles, Tag, Type } from "lucide-react";
 import type React from "react";
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { frameGeometryForVariant } from "../../../../src/frame";
+import { type Quad2D, quadToCssMatrix3d } from "../../../../src/perspective";
 import type { DeviceCaptures, DeviceEntry } from "../../manifest";
 type ScreenshotCapture = DeviceCaptures["screenshots"][number];
 import { SceneBackgroundPopover } from "../SceneBackgroundPopover";
@@ -12,6 +14,8 @@ import {
   type BannerBenefit,
   type BannerFormat,
   type BannerFormatMeta,
+  type BannerFrame3d,
+  type BannerMockupStyle,
   hexToRgba,
   KICKER_COLOR_SWATCHES,
   KICKER_PRESETS,
@@ -30,7 +34,8 @@ export interface BannerPreviewStageProps {
   showSafeArea: boolean;
   safeAreaMargin: "15%" | "20%" | "8%";
   deviceCount: "single" | "duo" | "trio";
-  mockupStyle: "card" | "screen";
+  mockupStyle: BannerMockupStyle;
+  frame3d: BannerFrame3d;
   appIconUrl: string | null;
   appInitial: string;
   logoBg: string;
@@ -66,32 +71,167 @@ export interface BannerPreviewStageProps {
   tertiaryCapture?: ScreenshotCapture;
 }
 
+function Phone3dMockup({
+  capture,
+  variant,
+  alt,
+}: {
+  capture?: ScreenshotCapture;
+  variant: "17-pro-3d-titanium" | "17-pro-3d-titanium-left";
+  alt: string;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
+  const geom = frameGeometryForVariant(variant);
+
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => {
+      const cw = el.clientWidth;
+      const ch = el.clientHeight;
+      if (cw > 0 && ch > 0) {
+        setBoxSize((prev) => (prev && prev.w === cw && prev.h === ch ? prev : { w: cw, h: ch }));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const bw = boxSize?.w || geom.width;
+  const bh = boxSize?.h || geom.height;
+  const scaleX = bw / geom.width;
+  const scaleY = bh / geom.height;
+
+  let quadTransform: { width: number; height: number; radius: number; transform: string } | null =
+    null;
+  if (geom.screenQuad && geom.screenRef) {
+    const localQuad: Quad2D = [
+      [geom.screenQuad[0][0] * scaleX, geom.screenQuad[0][1] * scaleY],
+      [geom.screenQuad[1][0] * scaleX, geom.screenQuad[1][1] * scaleY],
+      [geom.screenQuad[2][0] * scaleX, geom.screenQuad[2][1] * scaleY],
+      [geom.screenQuad[3][0] * scaleX, geom.screenQuad[3][1] * scaleY],
+    ];
+    const srcW = 557;
+    const srcH = 557 * (geom.screenRef.height / geom.screenRef.width);
+    const srcRadius = 557 * (geom.screenRadius / geom.screenRef.width);
+    quadTransform = {
+      width: srcW,
+      height: srcH,
+      radius: srcRadius,
+      transform: quadToCssMatrix3d(srcW, srcH, localQuad),
+    };
+  }
+
+  return (
+    <div ref={frameRef} className="relative h-full w-full select-none">
+      <img
+        src={`/frames/${variant}.png`}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full object-contain"
+        style={{
+          filter:
+            "drop-shadow(0 12px 22px rgba(0, 0, 0, 0.36)) drop-shadow(0 24px 40px rgba(0, 0, 0, 0.24))",
+        }}
+      />
+      {quadTransform ? (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: `${quadTransform.width}px`,
+            height: `${quadTransform.height}px`,
+            borderRadius: `${quadTransform.radius}px`,
+            transformOrigin: "0 0",
+            transform: quadTransform.transform,
+            overflow: "hidden",
+            background: "#000",
+            zIndex: 1,
+          }}
+        >
+          {capture ? (
+            <img
+              src={`/${capture.url}`}
+              alt={alt}
+              draggable={false}
+              className="block h-full w-full object-cover object-top select-none"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-xs text-white/60">
+              No Screenshot
+            </div>
+          )}
+        </div>
+      ) : null}
+      <img
+        src={`/frames/${variant}.png`}
+        alt={alt}
+        draggable={false}
+        className="pointer-events-none relative z-10 h-full w-full object-contain"
+      />
+    </div>
+  );
+}
+
 function PhoneMockupCard({
   entry,
   capture,
   spec,
   mockupStyle,
+  frame3d = "auto",
+  slot = "center",
   extraClasses = "",
   style = {},
 }: {
   entry?: ScreenshotEntry;
   capture?: ScreenshotCapture;
   spec: DeviceEntry;
-  mockupStyle: "card" | "screen";
+  mockupStyle: BannerMockupStyle;
+  frame3d?: BannerFrame3d;
+  slot?: "center" | "left" | "right";
   extraClasses?: string;
   style?: React.CSSProperties;
 }) {
+  const geom3d = frameGeometryForVariant("17-pro-3d-titanium");
+  const resolved3dVariant: "17-pro-3d-titanium" | "17-pro-3d-titanium-left" =
+    frame3d !== "auto"
+      ? frame3d
+      : slot === "right"
+        ? "17-pro-3d-titanium-left"
+        : "17-pro-3d-titanium";
+
+  const is3d = mockupStyle === "3d";
+  const aspect = is3d
+    ? `${geom3d.width} / ${geom3d.height}`
+    : `${entry ? entry.width : spec.screenshot.width} / ${entry ? entry.height : spec.screenshot.height}`;
+
   return (
     <div
-      className={`relative overflow-hidden shrink-0 select-none ${
-        mockupStyle === "card" ? "rounded-2xl border border-white/25" : "rounded-[22px]"
+      className={`relative shrink-0 select-none ${
+        is3d
+          ? "overflow-visible"
+          : mockupStyle === "card"
+            ? "overflow-hidden rounded-2xl border border-white/25"
+            : "overflow-hidden rounded-[22px]"
       } ${extraClasses}`}
       style={{
-        aspectRatio: `${entry ? entry.width : spec.screenshot.width} / ${entry ? entry.height : spec.screenshot.height}`,
+        aspectRatio: aspect,
         ...style,
       }}
     >
-      {mockupStyle === "screen" && capture ? (
+      {is3d ? (
+        <Phone3dMockup
+          capture={capture}
+          variant={resolved3dVariant}
+          alt={entry?.sceneId || "3D Screenshot"}
+        />
+      ) : mockupStyle === "screen" && capture ? (
         <div className="relative h-full w-full rounded-[22px] overflow-hidden bg-neutral-950 p-[2.5px] ring-1 ring-white/25">
           <div className="relative h-full w-full rounded-[20px] overflow-hidden bg-neutral-900">
             <img
@@ -144,6 +284,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
     safeAreaMargin,
     deviceCount,
     mockupStyle,
+    frame3d,
     appIconUrl,
     appInitial,
     logoBg,
@@ -819,6 +960,8 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                     capture={activeCapture}
                     spec={spec}
                     mockupStyle={mockupStyle}
+                    frame3d={frame3d}
+                    slot="center"
                     extraClasses="h-full"
                   />
                 </div>
@@ -972,7 +1115,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                       style={{
                         height: "79cqh",
                         top: "10cqh",
-                        left: "7%",
+                        left: mockupStyle === "3d" ? "1%" : "7%",
                         transform: "rotate(-7.5deg)",
                       }}
                     >
@@ -981,7 +1124,13 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         capture={secondaryCapture}
                         spec={spec}
                         mockupStyle={mockupStyle}
-                        extraClasses="h-full opacity-95 shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+                        frame3d={frame3d}
+                        slot="left"
+                        extraClasses={
+                          mockupStyle === "3d"
+                            ? "h-full opacity-95"
+                            : "h-full opacity-95 shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+                        }
                       />
                     </div>
                     <div
@@ -989,7 +1138,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                       style={{
                         height: "79cqh",
                         top: "10cqh",
-                        right: "7%",
+                        right: mockupStyle === "3d" ? "1%" : "7%",
                         transform: "rotate(7.5deg)",
                       }}
                     >
@@ -998,7 +1147,13 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         capture={tertiaryCapture}
                         spec={spec}
                         mockupStyle={mockupStyle}
-                        extraClasses="h-full opacity-95 shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+                        frame3d={frame3d}
+                        slot="right"
+                        extraClasses={
+                          mockupStyle === "3d"
+                            ? "h-full opacity-95"
+                            : "h-full opacity-95 shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+                        }
                       />
                     </div>
                     <div
@@ -1009,8 +1164,16 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         entry={activeEntry}
                         capture={activeCapture}
                         spec={spec}
-                        mockupStyle={mockupStyle}
-                        extraClasses="h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.65)]"
+                        mockupStyle={
+                          mockupStyle === "3d" && frame3d === "auto" ? "screen" : mockupStyle
+                        }
+                        frame3d={frame3d}
+                        slot="center"
+                        extraClasses={
+                          mockupStyle === "3d" && frame3d !== "auto"
+                            ? "h-full"
+                            : "h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.65)]"
+                        }
                       />
                     </div>
                   </div>
@@ -1021,7 +1184,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                       style={{
                         height: "80cqh",
                         top: "10cqh",
-                        right: "11%",
+                        right: mockupStyle === "3d" ? "5%" : "11%",
                         transform: "rotate(7.5deg)",
                       }}
                     >
@@ -1030,7 +1193,13 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         capture={secondaryCapture}
                         spec={spec}
                         mockupStyle={mockupStyle}
-                        extraClasses="h-full opacity-95 shadow-[0_20px_45px_rgba(0,0,0,0.45)]"
+                        frame3d={frame3d}
+                        slot="right"
+                        extraClasses={
+                          mockupStyle === "3d"
+                            ? "h-full opacity-95"
+                            : "h-full opacity-95 shadow-[0_20px_45px_rgba(0,0,0,0.45)]"
+                        }
                       />
                     </div>
                     <div
@@ -1038,7 +1207,7 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                       style={{
                         height: "80cqh",
                         top: "10cqh",
-                        left: "11%",
+                        left: mockupStyle === "3d" ? "5%" : "11%",
                         transform: "rotate(-7.5deg)",
                       }}
                     >
@@ -1047,7 +1216,13 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                         capture={activeCapture}
                         spec={spec}
                         mockupStyle={mockupStyle}
-                        extraClasses="h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.65)]"
+                        frame3d={frame3d}
+                        slot="left"
+                        extraClasses={
+                          mockupStyle === "3d"
+                            ? "h-full"
+                            : "h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.65)]"
+                        }
                       />
                     </div>
                   </div>
@@ -1061,7 +1236,13 @@ export const BannerPreviewStage = memo(function BannerPreviewStage(
                       capture={activeCapture}
                       spec={spec}
                       mockupStyle={mockupStyle}
-                      extraClasses="h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.6)]"
+                      frame3d={frame3d}
+                      slot="center"
+                      extraClasses={
+                        mockupStyle === "3d"
+                          ? "h-full"
+                          : "h-full ring-1 ring-white/30 shadow-[0_25px_50px_rgba(0,0,0,0.6)]"
+                      }
                     />
                   </div>
                 )}

@@ -149,17 +149,18 @@ export function SceneBackgroundPopover({
             type="button"
             variant="outline"
             size="sm"
-            className={`h-7 px-2 gap-1.5 rounded-lg text-[11px] font-medium border shadow-2xs cursor-pointer transition-all ${
+            className={`h-5.5 px-1 gap-0.5 rounded text-[9.5px] font-medium border shadow-2xs cursor-pointer transition-all shrink-0 ${
               isOverridden
                 ? "border-[#FF6B00]/40 bg-[#FF6B00]/10 text-[#FF6B00]"
                 : "border-border/80 bg-background/90 text-muted-foreground hover:text-foreground"
             }`}
+            title={isOverridden ? "Custom slide background" : "Slide background"}
           >
             <span
-              className="size-3.5 rounded-full border border-black/20 dark:border-white/20 shadow-2xs shrink-0"
+              className="size-2.5 rounded-full border border-black/20 dark:border-white/20 shadow-2xs shrink-0"
               style={{ background: currentBg }}
             />
-            <span>{isOverridden ? "Custom BG" : "BG"}</span>
+            <span>BG</span>
           </Button>
         )}
       </PopoverTrigger>

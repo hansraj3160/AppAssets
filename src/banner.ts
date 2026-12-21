@@ -1,8 +1,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { backgroundLuminance, isScreenshot, type LoadedConfig } from "./config.ts";
-import { paint, wrapLines } from "./render.ts";
+import { createCanvas, type Image, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
+import { backgroundLuminance, isScreenshot, type LoadedConfig, variantFramePath } from "./config.ts";
+import { frameGeometryForVariant } from "./frame.ts";
+import type { Quad2D } from "./perspective.ts";
+import { drawWarpedCapture, paint, wrapLines } from "./render.ts";
 import type { DeviceKey } from "./specs.ts";
 
 export type BannerType = "google-play" | "product-hunt" | "x-twitter" | "instagram-square";
@@ -51,6 +53,9 @@ export const BANNER_SPECS: Record<BannerType, BannerSpec> = {
   },
 };
 
+export type BannerMockupStyle = "card" | "screen" | "3d";
+export type BannerFrame3d = "auto" | "17-pro-3d-titanium" | "17-pro-3d-titanium-left";
+
 export interface RenderBannerOptions {
   cfg: LoadedConfig;
   type: BannerType;
@@ -69,7 +74,8 @@ export interface RenderBannerOptions {
   benefits?: string[];
   customBackground?: string;
   layout?: "split" | "center";
-  mockupStyle?: "card" | "screen";
+  mockupStyle?: BannerMockupStyle;
+  frame3d?: BannerFrame3d;
   showWaves?: boolean;
   scale?: 1 | 2;
   retina?: boolean;
@@ -115,7 +121,7 @@ function getAllScreenshotPaths(
   outDir: string,
   deviceKey: string,
   locale: string,
-  mockupStyle: "card" | "screen" = "card",
+  mockupStyle: BannerMockupStyle = "card",
 ): string[] {
   const screenshotsDirs = [
     join(outDir, "screenshots", deviceKey, locale),
@@ -129,7 +135,9 @@ function getAllScreenshotPaths(
   ];
 
   const candidatesDirs =
-    mockupStyle === "screen" ? [...rawDirs, ...screenshotsDirs] : [...screenshotsDirs, ...rawDirs];
+    mockupStyle === "screen" || mockupStyle === "3d"
+      ? [...rawDirs, ...screenshotsDirs]
+      : [...screenshotsDirs, ...rawDirs];
 
   const paths: string[] = [];
   const seen = new Set<string>();
@@ -159,7 +167,7 @@ function findScreenshotPath(
   deviceKey: string,
   locale: string,
   sceneId?: string,
-  mockupStyle: "card" | "screen" = "card",
+  mockupStyle: BannerMockupStyle = "card",
 ): string | null {
   const all = getAllScreenshotPaths(outDir, deviceKey, locale, mockupStyle);
   if (all.length === 0) return null;
@@ -207,6 +215,86 @@ function drawWaveAccents(ctx: any, width: number, height: number, isDarkBg: bool
   ctx.strokeStyle = waveStroke;
   ctx.lineWidth = 1.5;
   ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Resolves which 3D titanium frame variant to render for a given banner slot.
+ */
+function resolve3dVariant(
+  slot: "center" | "left" | "right",
+  frame3d: BannerFrame3d = "auto",
+): "17-pro-3d-titanium" | "17-pro-3d-titanium-left" {
+  if (frame3d !== "auto") return frame3d;
+  return slot === "right" ? "17-pro-3d-titanium-left" : "17-pro-3d-titanium";
+}
+
+/**
+ * Draws a 3D perspective titanium iPhone frame with warped capture and bezel overlay.
+ */
+function draw3dPhoneMockup(
+  ctx: SKRSContext2D,
+  img: Image | null,
+  bezel: Image | null,
+  variant: "17-pro-3d-titanium" | "17-pro-3d-titanium-left",
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rotationDeg = 0,
+  shadowBlur = 30,
+  shadowOffsetY = 18,
+  shadowOpacity = 0.45,
+) {
+  const geom = frameGeometryForVariant(variant);
+  const scale = Math.min(w / geom.width, h / geom.height);
+  const drawW = geom.width * scale;
+  const drawH = geom.height * scale;
+  const drawX = x + (w - drawW) / 2;
+  const drawY = y + (h - drawH) / 2;
+
+  ctx.save();
+  const cx = drawX + drawW / 2;
+  const cy = drawY + drawH / 2;
+  ctx.translate(cx, cy);
+  if (rotationDeg !== 0) {
+    ctx.rotate((rotationDeg * Math.PI) / 180);
+  }
+  ctx.translate(-cx, -cy);
+
+  if (img && geom.screenQuad && geom.screenRef) {
+    const quad = geom.screenQuad.map(([qx, qy]) => [
+      drawX + qx * scale,
+      drawY + qy * scale,
+    ]) as unknown as Quad2D;
+    const screenRef = {
+      width: geom.screenRef.width * scale,
+      height: geom.screenRef.height * scale,
+      radius: geom.screenRadius * scale,
+    };
+    drawWarpedCapture(ctx, img, quad, screenRef);
+  } else {
+    ctx.fillStyle = "#111827";
+    ctx.beginPath();
+    ctx.roundRect(
+      drawX + geom.screen.x * scale,
+      drawY + geom.screen.y * scale,
+      geom.screen.width * scale,
+      geom.screen.height * scale,
+      geom.screenRadius * scale,
+    );
+    ctx.fill();
+  }
+
+  if (bezel) {
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${shadowOpacity})`;
+    ctx.shadowBlur = shadowBlur;
+    ctx.shadowOffsetY = shadowOffsetY;
+    ctx.drawImage(bezel, drawX, drawY, drawW, drawH);
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -338,6 +426,7 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
     customBackground,
     layout = "split",
     mockupStyle = "card",
+    frame3d = "auto",
     showWaves = true,
   } = options;
 
@@ -510,6 +599,65 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
     shotImage3 = await loadShot(tertiarySceneId, 2);
   }
 
+  const bezel3dCache = new Map<"17-pro-3d-titanium" | "17-pro-3d-titanium-left", Image | null>();
+  if (mockupStyle === "3d") {
+    for (const v of ["17-pro-3d-titanium", "17-pro-3d-titanium-left"] as const) {
+      const p = variantFramePath(v);
+      try {
+        bezel3dCache.set(v, p && existsSync(p) ? await loadImage(p) : null);
+      } catch {
+        bezel3dCache.set(v, null);
+      }
+    }
+  }
+
+  const drawSlot = (
+    slot: "center" | "left" | "right",
+    img: any,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rotationDeg: number,
+    shadowBlur: number,
+    shadowOffsetY: number,
+    shadowOpacity: number,
+    force2d = false,
+  ) => {
+    if (mockupStyle === "3d" && !force2d) {
+      const variant = resolve3dVariant(slot, frame3d);
+      draw3dPhoneMockup(
+        ctx,
+        img,
+        bezel3dCache.get(variant) ?? null,
+        variant,
+        x,
+        y,
+        w,
+        h,
+        rotationDeg,
+        shadowBlur,
+        shadowOffsetY,
+        shadowOpacity,
+      );
+      return;
+    }
+    drawPhoneMockup(
+      ctx,
+      img,
+      x,
+      y,
+      w,
+      h,
+      rotationDeg,
+      shadowBlur,
+      shadowOffsetY,
+      mockupStyle === "3d" ? "screen" : mockupStyle,
+      isDarkBg,
+      shadowOpacity,
+    );
+  };
+
   if (layout === "center" || type === "instagram-square") {
     // ----------------------------------------------------
     // CENTER LAYOUT (Top Branding, Bottom Rising Mockup)
@@ -587,13 +735,19 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
 
     // Device Mockup in lower half
     const devH = height * 0.62;
-    const devAspect = shotImage1 ? shotImage1.width / shotImage1.height : 9 / 19.5;
+    const geom3d = frameGeometryForVariant("17-pro-3d-titanium");
+    const devAspect =
+      mockupStyle === "3d"
+        ? geom3d.width / geom3d.height
+        : shotImage1
+          ? shotImage1.width / shotImage1.height
+          : 9 / 19.5;
     const devW = devH * devAspect;
     const devX = (width - devW) / 2;
     const devY = height - devH + height * 0.04;
 
-    drawPhoneMockup(
-      ctx,
+    drawSlot(
+      "center",
       shotImage1,
       devX,
       devY,
@@ -602,8 +756,6 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
       0,
       width * 0.04,
       height * 0.03,
-      mockupStyle,
-      isDarkBg,
       0.45,
     );
   } else {
@@ -748,7 +900,13 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
 
     // Right Column: Multi-Phone Mockup Showcase Cluster
     const baseH = height * 0.81;
-    const devAspect = shotImage1 ? shotImage1.width / shotImage1.height : 9 / 19.5;
+    const geom3d = frameGeometryForVariant("17-pro-3d-titanium");
+    const devAspect =
+      mockupStyle === "3d"
+        ? geom3d.width / geom3d.height
+        : shotImage1
+          ? shotImage1.width / shotImage1.height
+          : 9 / 19.5;
     const baseW = baseH * devAspect;
 
     if (effectiveDeviceCount === "trio") {
@@ -766,12 +924,12 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
       const sideH = baseH * sideScale;
       const sideY = height * 0.1;
 
-      const leftPhoneX = centerPhoneX - sideW * 0.65;
-      const rightPhoneX = centerPhoneX + centerW - sideW * 0.35;
+      const leftPhoneX = centerPhoneX - sideW * (mockupStyle === "3d" ? 0.52 : 0.65);
+      const rightPhoneX = centerPhoneX + centerW - sideW * (mockupStyle === "3d" ? 0.48 : 0.35);
 
       // Left Phone (tilted -7.5deg behind)
-      drawPhoneMockup(
-        ctx,
+      drawSlot(
+        "left",
         shotImage2 || shotImage1,
         leftPhoneX,
         sideY,
@@ -780,14 +938,12 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         -7.5,
         Math.round(width * 0.028),
         Math.round(height * 0.025),
-        mockupStyle,
-        isDarkBg,
         0.42,
       );
 
       // Right Phone (tilted +7.5deg behind)
-      drawPhoneMockup(
-        ctx,
+      drawSlot(
+        "right",
         shotImage3 || shotImage1,
         rightPhoneX,
         sideY,
@@ -796,25 +952,26 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         7.5,
         Math.round(width * 0.028),
         Math.round(height * 0.025),
-        mockupStyle,
-        isDarkBg,
         0.42,
       );
 
-      // Center Phone (Phone 1 - Front & Center Elevated Hero)
-      drawPhoneMockup(
-        ctx,
+      // Center Phone (Phone 1 - Front & Center Elevated Hero; 2D when 3D Auto Fan is active)
+      const centerIs2d = mockupStyle === "3d" && frame3d === "auto";
+      const aspect2d = shotImage1 ? shotImage1.width / shotImage1.height : 9 / 19.5;
+      const centerDrawW = centerIs2d ? centerH * aspect2d : centerW;
+      const centerDrawX = width * 0.715 - centerDrawW / 2;
+      drawSlot(
+        "center",
         shotImage1,
-        centerPhoneX,
+        centerDrawX,
         centerPhoneY,
-        centerW,
+        centerDrawW,
         centerH,
         0,
         Math.round(width * 0.045),
         Math.round(height * 0.04),
-        mockupStyle,
-        isDarkBg,
         0.65,
+        centerIs2d,
       );
     } else if (effectiveDeviceCount === "duo") {
       // Duo V-Shape arrangement with bottom overlap:
@@ -825,7 +982,7 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
       const duoH = baseH * duoScale;
 
       const clusterCenter = width * 0.73;
-      const offset = duoW * 0.83;
+      const offset = duoW * (mockupStyle === "3d" ? 0.72 : 0.83);
 
       const leftPhoneX = clusterCenter - offset;
       const leftPhoneY = height * 0.1;
@@ -834,8 +991,8 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
       const rightPhoneY = height * 0.1;
 
       // Back Phone (Phone 2 - Right phone at +7.5deg)
-      drawPhoneMockup(
-        ctx,
+      drawSlot(
+        "right",
         shotImage2 || shotImage1,
         rightPhoneX,
         rightPhoneY,
@@ -844,14 +1001,12 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         7.5,
         Math.round(width * 0.03),
         Math.round(height * 0.025),
-        mockupStyle,
-        isDarkBg,
         0.45,
       );
 
       // Front Phone (Phone 1 - Left phone at -7.5deg with bottom overlap)
-      drawPhoneMockup(
-        ctx,
+      drawSlot(
+        "left",
         shotImage1,
         leftPhoneX,
         leftPhoneY,
@@ -860,8 +1015,6 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         -7.5,
         Math.round(width * 0.045),
         Math.round(height * 0.038),
-        mockupStyle,
-        isDarkBg,
         0.65,
       );
     } else {
@@ -871,8 +1024,8 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
       const singleH = baseH * singleScale;
       const singlePhoneX = width * 0.7 - singleW / 2;
       const singlePhoneY = height * 0.09;
-      drawPhoneMockup(
-        ctx,
+      drawSlot(
+        "center",
         shotImage1,
         singlePhoneX,
         singlePhoneY,
@@ -881,8 +1034,6 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
         0,
         Math.round(width * 0.045),
         Math.round(height * 0.035),
-        mockupStyle,
-        isDarkBg,
         0.5,
       );
     }

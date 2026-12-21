@@ -27,8 +27,8 @@ export const PagerButton = memo(function PagerButton({
   const Icon = side === "left" ? ChevronLeft : ChevronRight;
   const offset = inset
     ? side === "left"
-      ? "left-4"
-      : "right-4"
+      ? "left-2"
+      : "right-2"
     : side === "left"
       ? "-left-5"
       : "-right-5";
@@ -43,7 +43,7 @@ export const PagerButton = memo(function PagerButton({
         e.stopPropagation();
         onClick();
       }}
-      className={`absolute top-1/2 -translate-y-1/2 rounded-full bg-popover shadow-md transition-none hover:bg-popover focus-visible:ring-0 active:not-aria-[haspopup]:-translate-y-1/2 ${offset}`}
+      className={`absolute top-1/2 z-20 -translate-y-1/2 rounded-full bg-popover/95 shadow-md backdrop-blur-xs transition-none hover:bg-popover focus-visible:ring-0 active:not-aria-[haspopup]:-translate-y-1/2 ${offset}`}
     >
       <Icon />
     </Button>
@@ -107,19 +107,37 @@ export const Lightbox = memo(function Lightbox({
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target;
       if (
-        e.target instanceof HTMLElement &&
-        (e.target.isContentEditable || e.target.dataset.transformHandle === "true")
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.dataset.transformHandle === "true" ||
+          target.closest('input, textarea, select, [role="listbox"]'))
       ) {
         return;
       }
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") onStep(-1);
       else if (e.key === "ArrowRight") onStep(1);
+      else if (
+        (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+        entry.key !== "preview" &&
+        onSceneTransform
+      ) {
+        e.preventDefault();
+        const step = e.shiftKey ? 0.1 : 0.05;
+        const curScale = sceneTransform?.scale ?? deviceScale;
+        const curRotate = sceneTransform?.rotate ?? deviceRotate;
+        const nextScale =
+          e.key === "ArrowUp"
+            ? Math.min(2.0, Math.round((curScale + step) * 100) / 100)
+            : Math.max(0.4, Math.round((curScale - step) * 100) / 100);
+        onSceneTransform({ scale: nextScale, rotate: curRotate });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onStep]);
+  }, [deviceRotate, deviceScale, entry.key, onClose, onSceneTransform, onStep, sceneTransform]);
 
   return (
     <div

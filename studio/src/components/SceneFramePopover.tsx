@@ -79,7 +79,7 @@ export function SceneFramePopover({
             variant="outline"
             size="sm"
             onClick={(e) => e.stopPropagation()}
-            className={`h-7 px-2 gap-1 rounded-lg text-[10px] font-medium border shadow-2xs cursor-pointer transition-all ${
+            className={`h-5.5 px-1 gap-0.5 rounded text-[9.5px] font-medium border shadow-2xs cursor-pointer transition-all shrink-0 ${
               isCustom
                 ? "border-sky-500/50 bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300"
                 : "border-border/80 bg-background/90 text-muted-foreground hover:text-foreground"
