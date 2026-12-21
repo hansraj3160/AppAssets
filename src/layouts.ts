@@ -455,7 +455,7 @@ export function compose(
   spec: LayoutSpec,
   tileIn: { width: number; height: number },
   theme: { copyHeightRatio: number; deviceWidthRatio: number },
-  opts: { screenOnly?: boolean; geom?: FrameGeometry } = {},
+  opts: { screenOnly?: boolean; geom?: FrameGeometry; deviceScale?: number; deviceRotate?: number } = {},
 ): Composition {
   const geom: FrameGeometry = opts.geom ?? FRAME;
   const tile =
@@ -540,6 +540,21 @@ export function compose(
         top = Math.min(top, copy.box.top - height * 0.015 - art.height * scale);
       }
     }
+    const mul =
+      opts.deviceScale !== undefined && Number.isFinite(opts.deviceScale)
+        ? Math.max(0.4, Math.min(2.0, opts.deviceScale))
+        : 1;
+    if (mul !== 1) {
+      const cx = left + (art.width * scale) / 2;
+      const cy = top + (art.height * scale) / 2;
+      scale *= mul;
+      left = cx - (art.width * scale) / 2;
+      top = cy - (art.height * scale) / 2;
+    }
+    const userRotate =
+      opts.deviceRotate !== undefined && Number.isFinite(opts.deviceRotate)
+        ? Math.max(-180, Math.min(180, opts.deviceRotate))
+        : 0;
     const placedScreen =
       opts.screenOnly && qBounds
         ? {
@@ -572,7 +587,7 @@ export function compose(
             },
           }
         : {}),
-      rotate: d.rotate,
+      rotate: d.rotate + userRotate,
       capture: d.capture,
     };
   });

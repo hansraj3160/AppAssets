@@ -47,6 +47,8 @@ export function Header({
   layout,
   screenOnly,
   fontSizeScale,
+  deviceScale,
+  deviceRotate,
   viewMode = "editor",
   onViewModeChange,
   onSaveDesign,
@@ -70,6 +72,8 @@ export function Header({
   layout: string;
   screenOnly: boolean;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   viewMode?: "editor" | "store" | "promo";
   onViewModeChange?: (mode: "editor" | "store" | "promo") => void;
   onSaveDesign?: () => Promise<void>;
@@ -259,6 +263,8 @@ export function Header({
           layout,
           screenOnly,
           fontSizeScale,
+          deviceScale,
+          deviceRotate,
           targets: exportTargets,
           selectedScenes:
             selectedSceneIds.length > 0 && selectedSceneIds.length < scenes.length

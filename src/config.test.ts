@@ -380,4 +380,25 @@ describe("Per-scene contrast discrepancy resolution", () => {
     );
     expect(cfg.store?.icon).toContain("data:image/png;base64");
   });
+
+  test("applyDesign applies per-scene 2D and 3D frame overrides without clobbering global frame", () => {
+    const cfg = makeConfig();
+    applyDesign(cfg, {
+      frame: "17-pro-silver",
+      sceneFrames: {
+        home: "17-pro-3d-titanium",
+      },
+    });
+    expect("variant" in cfg.frame && cfg.frame.variant).toBe("17-pro-silver");
+    expect((cfg.scenes[0] as any).frame).toBe("17-pro-3d-titanium");
+    expect((cfg.scenes[1] as any).frame).toBeUndefined();
+
+    // Clearing a single scene reverts it to global frame
+    applyDesign(cfg, {
+      sceneFrames: {
+        home: "",
+      },
+    });
+    expect((cfg.scenes[0] as any).frame).toBeUndefined();
+  });
 });

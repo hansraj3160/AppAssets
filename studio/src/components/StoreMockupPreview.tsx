@@ -42,12 +42,16 @@ export interface StoreMockupPreviewProps {
   headlineColor?: string;
   subheadColor?: string;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   copy: Record<string, SceneCopy>;
   order: string[];
   template: string | string[];
   layout: string;
   screenOnly: boolean;
   sceneLayouts: Record<string, string>;
+  sceneFrames?: Record<string, string>;
+  sceneTransforms?: Record<string, { scale?: number; rotate?: number }>;
   sceneBackgrounds?: Record<string, string>;
   sceneBadges?: Record<
     string,
@@ -75,12 +79,16 @@ export function StoreMockupPreview({
   headlineColor,
   subheadColor,
   fontSizeScale,
+  deviceScale,
+  deviceRotate,
   copy,
   order,
   template,
   layout,
   screenOnly,
   sceneLayouts,
+  sceneFrames,
+  sceneTransforms,
   sceneBackgrounds,
   sceneBadges,
   appInfo,
@@ -118,12 +126,16 @@ export function StoreMockupPreview({
       headlineColor,
       subheadColor,
       fontSizeScale,
+      deviceScale,
+      deviceRotate,
       copy,
       order,
       template,
       layout,
       screenOnly,
       sceneLayouts,
+      sceneFrames,
+      sceneTransforms,
       sceneBackgrounds,
       sceneBadges,
     });
@@ -138,12 +150,16 @@ export function StoreMockupPreview({
     headlineColor,
     subheadColor,
     fontSizeScale,
+    deviceScale,
+    deviceRotate,
     copy,
     order,
     template,
     layout,
     screenOnly,
     sceneLayouts,
+    sceneFrames,
+    sceneTransforms,
     sceneBackgrounds,
     sceneBadges,
   ]);
@@ -231,11 +247,15 @@ export function StoreMockupPreview({
         background:
           entry.sceneBg || (entry.sceneId && sceneBackgrounds?.[entry.sceneId]) || background,
         frameUrl: spec.frame?.url ?? frameUrl,
+        sceneFrame: entry.sceneId ? sceneFrames?.[entry.sceneId] : undefined,
         fontFamily,
         template,
         layout: (entry.sceneId && sceneLayouts?.[entry.sceneId]) || layout,
         screenOnly,
         fontSizeScale,
+        deviceScale,
+        deviceRotate,
+        sceneTransform: entry.sceneId ? sceneTransforms?.[entry.sceneId] : undefined,
         design,
       });
     } catch (err) {

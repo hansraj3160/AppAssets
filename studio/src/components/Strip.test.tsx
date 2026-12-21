@@ -158,4 +158,95 @@ describe("Strip", () => {
     const warpedEl = container.querySelector('[style*="matrix3d("]');
     expect(warpedEl).not.toBeNull();
   });
+
+  it("supports mixing 2D and 3D frames per scene via sceneFrames and SceneFramePopover", async () => {
+    const user = userEvent.setup();
+    const onSceneFrame = vi.fn();
+    const props = createStripProps({
+      frameUrl: "frames/17-pro-silver.png", // global 2D
+      sceneFrames: {
+        home: "17-pro-3d-titanium", // slide 1 overridden to 3D
+      },
+      onSceneFrame,
+    });
+    const { container } = render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    // Exactly 1 warped 3D slide (home) while stats and settings stay 2D
+    const warpedEls = container.querySelectorAll('[style*="matrix3d("]');
+    expect(warpedEls.length).toBe(1);
+
+    // Trigger slide 2's 2D button and pick Titanium Left (3D)
+    const buttons = screen.getAllByRole("button", { name: /^(2D|3D)$/ });
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    await user.click(buttons[1]!);
+    await user.click(screen.getByRole("button", { name: /Titanium Left/i }));
+    expect(onSceneFrame).toHaveBeenCalledWith("stats", "17-pro-3d-titanium-left");
+  });
+
+  it("applies device scale & rotation per scene and via SceneTransformPopover", async () => {
+    const user = userEvent.setup();
+    const onSceneTransform = vi.fn();
+    const onApplyTransformAll = vi.fn();
+    const props = createStripProps({
+      sceneTransforms: {
+        home: { scale: 1.15, rotate: 15 },
+      },
+      onSceneTransform,
+      onApplyTransformAll,
+    });
+    const { container } = render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    expect(container.querySelector('[style*="rotate(15deg)"]')).not.toBeNull();
+
+    const triggers = screen.getAllByTestId("scene-transform-trigger");
+    expect(triggers.length).toBeGreaterThanOrEqual(3);
+    await user.click(triggers[0]!);
+
+    await user.click(screen.getByTestId("scene-scale-inc"));
+    expect(onSceneTransform).toHaveBeenCalledWith("home", { scale: 1.2, rotate: 15 });
+
+    await user.click(screen.getByRole("button", { name: /Apply to all slides/i }));
+    expect(onApplyTransformAll).toHaveBeenCalledWith({ scale: 1.15, rotate: 15 });
+  });
+
+  it("renders 4-corner resize arrow and rotate handles in Lightbox and responds to keyboard & pointer", async () => {
+    const user = userEvent.setup();
+    const onSceneTransform = vi.fn();
+    const props = createStripProps({ onSceneTransform });
+    render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    // Closed tiles stay clean without transform handles
+    expect(screen.queryByTestId("device-transform-handles")).toBeNull();
+
+    // Open Lightbox on slide 1
+    const openButtons = screen.getAllByRole("button", { name: /Open full-size preview/i });
+    await user.click(openButtons[0]!);
+
+    expect(screen.getByRole("dialog", { name: "Screenshot preview" })).toBeInTheDocument();
+    const tl = screen.getByTestId("corner-handle-tl");
+    expect(screen.getByTestId("corner-handle-tr")).toBeInTheDocument();
+    expect(screen.getByTestId("corner-handle-bl")).toBeInTheDocument();
+    expect(screen.getByTestId("corner-handle-br")).toBeInTheDocument();
+    const rot = screen.getByTestId("rotate-handle");
+
+    tl.focus();
+    await user.keyboard("{ArrowUp}");
+    expect(onSceneTransform).toHaveBeenCalledWith("home", { scale: 1.05, rotate: 0 });
+
+    rot.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(onSceneTransform).toHaveBeenCalledWith("home", { scale: 1, rotate: 5 });
+  });
 });

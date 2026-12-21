@@ -82,6 +82,10 @@ export type Theme = {
   patternColor?: string;
   /** Device backlight halo settings behind phone frame. */
   deviceBacklight?: boolean | BacklightConfig;
+  /** Global multiplier for device frame/screen scale (1.0 = default layout size). */
+  deviceScale?: number;
+  /** Global rotation delta in degrees added to each layout's device angle. */
+  deviceRotate?: number;
   /** Whether backgrounds are rendered as a continuous multi-slice panorama. */
   panoramaMode?: boolean;
 };
@@ -115,12 +119,19 @@ export type DeviceEntry<K extends string = string> = {
   frame: { url: string; geom: FrameGeometry } | null;
 };
 
+export type SceneTransform = {
+  scale?: number;
+  rotate?: number;
+};
+
 export type DesignScene = {
   id: string;
   headline: Record<Locale, string>;
   subhead?: Record<Locale, string>;
   background?: string;
   layout?: string;
+  frame?: string;
+  transform?: SceneTransform;
   secondScene?: string;
   decorations?: Decoration[];
 };
@@ -261,8 +272,16 @@ export type SavedDesign = {
   /** Default layout key for scenes the template does not cover. */
   layout?: string;
   screenOnly?: boolean;
+  /** Global device scale multiplier (0.5 - 1.5). */
+  deviceScale?: number;
+  /** Global device rotation delta in degrees (-45 - +45). */
+  deviceRotate?: number;
   /** Layout overrides per screenshot scene id. */
   sceneLayouts?: Record<string, string>;
+  /** Frame variant overrides per screenshot scene id (for mixing 2D & 3D frames). */
+  sceneFrames?: Record<string, string>;
+  /** Per-scene device size/rotation overrides. */
+  sceneTransforms?: Record<string, SceneTransform>;
   /** Per-scene background overrides. */
   sceneBackgrounds?: Record<string, string>;
   /** Per-scene badge decorations. */

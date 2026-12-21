@@ -29,7 +29,13 @@ export function createMockDesign(overrides: Partial<Design> = {}): Design {
       panoramaMode: false,
     },
     frameVariant: "17-pro-silver",
-    frameVariants: ["17-pro-silver", "17-pro-blue", "17-pro-orange"],
+    frameVariants: [
+      "17-pro-silver",
+      "17-pro-blue",
+      "17-pro-orange",
+      "17-pro-3d-titanium",
+      "17-pro-3d-titanium-left",
+    ],
     customFrameUrl: null,
     fonts: [
       {

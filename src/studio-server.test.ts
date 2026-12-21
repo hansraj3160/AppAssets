@@ -2505,4 +2505,60 @@ describe("bannerExportHandler", () => {
       }
     });
   });
+
+  describe("SSE Auto-Refresh Watcher (/api/events)", () => {
+    test("streams connected event and pushes refresh when store.json updates externally", async () => {
+      const { eventsHandler } = await import("./studio-server.ts");
+      const dir = await mkdtemp(join(tmpdir(), "appassets-sse-"));
+      try {
+        const paths = studioPaths(join(dir, "appassets.config.ts"));
+        await mkdir(paths.webDir, { recursive: true });
+        await writeFile(join(paths.webDir, "store.json"), "{}");
+
+        const sseHandler = eventsHandler({ paths, cli: ["echo"] });
+
+        // Reject POST
+        const badReq = new PassThrough() as any;
+        badReq.method = "POST";
+        const badRes = { statusCode: 0, ended: "", end(b: string) { this.ended = b; } } as any;
+        sseHandler(badReq, badRes);
+        expect(badRes.statusCode).toBe(405);
+
+        // Open SSE GET stream
+        const req = new PassThrough() as any;
+        req.method = "GET";
+        req.url = "/api/events?sessionId=default";
+        req.headers = {};
+        const chunks: string[] = [];
+        const res = new PassThrough() as any;
+        res.statusCode = 200;
+        res.headers = {};
+        res.writeHead = (code: number, headers: Record<string, string>) => {
+          res.statusCode = code;
+          res.headers = headers;
+        };
+        res.write = (chunk: string | Buffer) => {
+          chunks.push(String(chunk));
+          return true;
+        };
+
+        sseHandler(req, res);
+        expect(res.statusCode).toBe(200);
+        expect(res.headers["Content-Type"]).toContain("text/event-stream");
+        expect(chunks.join("")).toContain("event: connected");
+
+        // Trigger external file change on store.json
+        await writeFile(join(paths.webDir, "store.json"), '{"updated":true}');
+        for (let i = 0; i < 30 && !chunks.join("").includes("event: refresh"); i++) {
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        expect(chunks.join("")).toContain("event: refresh");
+
+        req.emit("close");
+        res.emit("close");
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  });
 });

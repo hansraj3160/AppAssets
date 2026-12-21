@@ -159,6 +159,8 @@ export async function writeManifest(cfg: LoadedConfig): Promise<string> {
       headline: scene.headline,
       ...(scene.subhead ? { subhead: scene.subhead } : {}),
       ...(scene.layout ? { layout: scene.layout } : {}),
+      ...(scene.frame ? { frame: scene.frame } : {}),
+      ...(scene.transform ? { transform: scene.transform } : {}),
       ...(scene.secondScene ? { secondScene: scene.secondScene } : {}),
       ...(scene.decorations ? { decorations: await webDecorations(scene.decorations) } : {}),
     });

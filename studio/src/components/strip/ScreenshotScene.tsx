@@ -1,5 +1,6 @@
+import { ArrowDownLeft, ArrowDownRight, ArrowUpLeft, ArrowUpRight, RotateCw } from "lucide-react";
 import type React from "react";
-import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type BacklightConfig, type PatternType, withOpacity } from "../../../../src/background";
 import { frameGeometryForVariant } from "../../../../src/frame";
 import {
@@ -23,6 +24,7 @@ import {
   type FrameGeometry,
   isRtlLocale,
   type SceneCopy,
+  type SceneTransform,
   type Theme,
 } from "../../manifest";
 import { CHECKERBOARD, TRANSPARENT } from "../design-panel/palettes";
@@ -155,6 +157,10 @@ const DeviceView = memo(function DeviceView({
   missing,
   backlight,
   assetVersion,
+  interactive,
+  currentScale = 1,
+  currentRotate = 0,
+  onTransform,
 }: {
   device: Composition["devices"][number];
   tile: { width: number; height: number };
@@ -163,6 +169,10 @@ const DeviceView = memo(function DeviceView({
   missing: string | undefined;
   backlight?: boolean | BacklightConfig;
   assetVersion?: number;
+  interactive?: boolean;
+  currentScale?: number;
+  currentRotate?: number;
+  onTransform?: (next: SceneTransform) => void;
 }) {
   const { w, h } = cq(tile);
   const { frame, screen, screenQuad, screenRef } = device;
@@ -170,7 +180,125 @@ const DeviceView = memo(function DeviceView({
 
   const frameRef = useRef<HTMLDivElement>(null);
   const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
+  const [dragHud, setDragHud] = useState<string | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   const is3d = Boolean(screenQuad && screenRef);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
+
+  const beginCornerDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!onTransform || !frameRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = frameRef.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const startDist = Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy));
+    const baseScale = currentScale;
+    const baseRotate = currentRotate;
+    setDragHud(`${Math.round(baseScale * 100)}%`);
+
+    const onMove = (ev: PointerEvent) => {
+      const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+      const nextScale =
+        Math.round(Math.max(0.4, Math.min(2.0, baseScale * (dist / startDist))) * 100) / 100;
+      setDragHud(`${Math.round(nextScale * 100)}%`);
+      onTransform({ scale: nextScale, rotate: Math.round(baseRotate) });
+    };
+    const onUp = () => {
+      setDragHud(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      dragCleanupRef.current = null;
+    };
+    dragCleanupRef.current?.();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    dragCleanupRef.current = onUp;
+  };
+
+  const beginRotateDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!onTransform || !frameRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = frameRef.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+    const baseScale = currentScale;
+    const baseRotate = currentRotate;
+    const formatDeg = (d: number) => `${d > 0 ? `+${d}` : d}°`;
+    setDragHud(formatDeg(Math.round(baseRotate)));
+
+    const onMove = (ev: PointerEvent) => {
+      const angle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+      let delta = angle - startAngle;
+      while (delta > 180) delta -= 360;
+      while (delta < -180) delta += 360;
+      let nextRotate = baseRotate + delta;
+      if (ev.shiftKey) {
+        nextRotate = Math.round(nextRotate / 15) * 15;
+      }
+      nextRotate = Math.round(Math.max(-180, Math.min(180, nextRotate)));
+      setDragHud(formatDeg(nextRotate));
+      onTransform({ scale: baseScale, rotate: nextRotate });
+    };
+    const onUp = () => {
+      setDragHud(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      dragCleanupRef.current = null;
+    };
+    dragCleanupRef.current?.();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    dragCleanupRef.current = onUp;
+  };
+
+  const handleHandleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!onTransform) return;
+    if (
+      e.key !== "ArrowUp" &&
+      e.key !== "ArrowDown" &&
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowRight"
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const scaleStep = e.shiftKey ? 0.1 : 0.05;
+    const rotStep = e.shiftKey ? 15 : 5;
+    if (e.key === "ArrowUp") {
+      onTransform({
+        scale: Math.round(Math.min(2.0, currentScale + scaleStep) * 100) / 100,
+        rotate: Math.round(currentRotate),
+      });
+    } else if (e.key === "ArrowDown") {
+      onTransform({
+        scale: Math.round(Math.max(0.4, currentScale - scaleStep) * 100) / 100,
+        rotate: Math.round(currentRotate),
+      });
+    } else if (e.key === "ArrowLeft") {
+      onTransform({
+        scale: currentScale,
+        rotate: Math.max(-180, Math.round(currentRotate) - rotStep),
+      });
+    } else if (e.key === "ArrowRight") {
+      onTransform({
+        scale: currentScale,
+        rotate: Math.min(180, Math.round(currentRotate) + rotStep),
+      });
+    }
+  };
 
   useLayoutEffect(() => {
     if (!is3d) return;
@@ -340,6 +468,95 @@ const DeviceView = memo(function DeviceView({
           }}
         />
       ) : null}
+
+      {interactive && onTransform ? (
+        <div
+          data-testid="device-transform-handles"
+          className="group/handles pointer-events-none absolute inset-0 z-20 rounded-xl border border-dashed border-sky-400/80 transition-opacity"
+        >
+          {/* Rotate handle at top center */}
+          <div
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 flex flex-col items-center ${
+              frame.top < tile.height * 0.08 ? "top-2" : "-top-9"
+            }`}
+          >
+            <button
+              type="button"
+              data-testid="rotate-handle"
+              data-transform-handle="true"
+              aria-label="Drag or use left/right arrow keys to rotate device"
+              title="Drag to rotate (Shift snaps 15°, Left/Right arrows nudge)"
+              onPointerDown={beginRotateDrag}
+              onKeyDown={handleHandleKeyDown}
+              onClick={(e) => e.stopPropagation()}
+              className="pointer-events-auto flex size-6 cursor-grab items-center justify-center rounded-full border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-110 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <RotateCw className="size-3.5" />
+            </button>
+            {frame.top >= tile.height * 0.08 ? (
+              <div className="h-3 w-px bg-sky-400/85" />
+            ) : null}
+          </div>
+
+          {/* 4 corner resize arrow handles */}
+          {(
+            [
+              {
+                id: "tl",
+                pos: "-top-2.5 -left-2.5",
+                cursor: "cursor-nwse-resize",
+                label: "Resize device from top-left corner",
+                Icon: ArrowUpLeft,
+              },
+              {
+                id: "tr",
+                pos: "-top-2.5 -right-2.5",
+                cursor: "cursor-nesw-resize",
+                label: "Resize device from top-right corner",
+                Icon: ArrowUpRight,
+              },
+              {
+                id: "bl",
+                pos: "-bottom-2.5 -left-2.5",
+                cursor: "cursor-nesw-resize",
+                label: "Resize device from bottom-left corner",
+                Icon: ArrowDownLeft,
+              },
+              {
+                id: "br",
+                pos: "-bottom-2.5 -right-2.5",
+                cursor: "cursor-nwse-resize",
+                label: "Resize device from bottom-right corner",
+                Icon: ArrowDownRight,
+              },
+            ] as const
+          ).map(({ id, pos, cursor, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={`corner-handle-${id}`}
+              data-transform-handle="true"
+              aria-label={label}
+              title="Drag corner to resize (Up/Down arrows nudge size)"
+              onPointerDown={beginCornerDrag}
+              onKeyDown={handleHandleKeyDown}
+              onClick={(e) => e.stopPropagation()}
+              className={`pointer-events-auto absolute ${pos} flex size-5 ${cursor} items-center justify-center rounded-md border border-sky-500 bg-white text-slate-900 shadow-md transition-transform hover:scale-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+            >
+              <Icon className="size-3 stroke-[2.5]" />
+            </button>
+          ))}
+
+          {dragHud ? (
+            <div
+              data-testid="device-transform-hud"
+              className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-950/85 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white shadow-lg"
+            >
+              {dragHud}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 });
@@ -361,12 +578,15 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   headlineColor,
   subheadColor,
   fontSizeScale = 1,
+  deviceScale,
+  deviceRotate,
   captureUrl,
   secondCaptureUrl,
   secondSceneId,
   decorations,
   locale,
   onEdit,
+  onTransform,
   assetVersion,
 }: {
   spec: (typeof LAYOUTS)[keyof typeof LAYOUTS];
@@ -385,15 +605,18 @@ export const ScreenshotScene = memo(function ScreenshotScene({
   headlineColor: string;
   subheadColor: string;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   captureUrl: string;
   secondCaptureUrl: string | undefined;
   secondSceneId: string | undefined;
   decorations: Decoration[];
   locale: string;
   onEdit?: (field: "headline" | "subhead", text: string) => void;
+  onTransform?: (next: SceneTransform) => void;
   assetVersion?: number;
 }) {
-  const c = compose(spec, tile, theme, { screenOnly, geom });
+  const c = compose(spec, tile, theme, { screenOnly, geom, deviceScale, deviceRotate });
   const { w, h } = cq(tile);
   const isRtl = isRtlLocale(locale);
   const typeScale = (c.designWidth / tile.width) * (fontSizeScale ?? 1);
@@ -539,6 +762,10 @@ export const ScreenshotScene = memo(function ScreenshotScene({
               missing={url ? undefined : (secondSceneId ?? "secondScene")}
               backlight={theme.deviceBacklight}
               assetVersion={assetVersion}
+              interactive={Boolean(onTransform)}
+              currentScale={deviceScale ?? 1}
+              currentRotate={deviceRotate ?? 0}
+              onTransform={onTransform}
             />
           );
         })}
@@ -588,15 +815,20 @@ export function buildScreenshotEntries({
   headlineColor,
   subheadColor,
   fontSizeScale = 1,
+  deviceScale,
+  deviceRotate,
   copy = {},
   order = [],
   template,
   layout,
   screenOnly,
   sceneLayouts = {},
+  sceneFrames = {},
+  sceneTransforms = {},
   sceneBackgrounds = {},
   sceneBadges = {},
   onCopy,
+  onSceneTransform,
   backgroundPattern,
   patternOpacity,
   patternColor,
@@ -614,15 +846,20 @@ export function buildScreenshotEntries({
   headlineColor?: string;
   subheadColor?: string;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   copy?: Record<string, SceneCopy>;
   order?: string[];
   template: string | string[];
   layout: string;
   screenOnly: boolean;
   sceneLayouts?: Record<string, string>;
+  sceneFrames?: Record<string, string>;
+  sceneTransforms?: Record<string, { scale?: number; rotate?: number }>;
   sceneBackgrounds?: Record<string, string>;
   sceneBadges?: Record<string, BadgeConfig>;
   onCopy?: (sceneId: string, field: "headline" | "subhead", text: string) => void;
+  onSceneTransform?: (sceneId: string, transform: SceneTransform | undefined) => void;
   backgroundPattern?: PatternType;
   patternOpacity?: number;
   patternColor?: string;
@@ -667,22 +904,28 @@ export function buildScreenshotEntries({
     return used <= MAX_SCREENSHOTS;
   });
 
-  const deviceFrameUrl = spec.frame?.url ?? frameUrl;
-  const variantSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
-  const geom =
-    spec.frame?.geom ??
-    design.frameGeometries?.[variantSlug] ??
-    frameGeometryForVariant(variantSlug);
+  const defaultVariantSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
 
   const entries: ScreenshotEntry[] = [];
   let globalSliceIndex = 0;
   const totalSlices = shots.reduce((acc, { scene }) => acc + layoutOf(scene).layout.span, 0);
   for (const { scene, capture } of shots) {
+    const customSceneFrame = !spec.frame ? (sceneFrames[scene.id] ?? scene.frame) : undefined;
+    const sceneVariantSlug = customSceneFrame || defaultVariantSlug;
+    const deviceFrameUrl = spec.frame?.url ?? (customSceneFrame ? `frames/${customSceneFrame}.png` : frameUrl);
+    const geom =
+      spec.frame?.geom ??
+      design.frameGeometries?.[sceneVariantSlug] ??
+      frameGeometryForVariant(sceneVariantSlug);
+
     const { layout: layoutSpec, secondScene } = layoutOf(scene);
     const second = secondScene
       ? captures.screenshots.find((s) => s.sceneId === secondScene)
       : undefined;
     const sceneBg = sceneBackgrounds[scene.id] || scene.background || background;
+    const tr = sceneTransforms[scene.id] ?? scene.transform;
+    const resolvedDeviceScale = tr?.scale ?? deviceScale ?? theme.deviceScale;
+    const resolvedDeviceRotate = tr?.rotate ?? deviceRotate ?? theme.deviceRotate;
     const colors = resolveColors({
       bg: sceneBg,
       headlineColor,
@@ -717,6 +960,7 @@ export function buildScreenshotEntries({
         height: spec.screenshot.height,
         layoutKey: layoutSpec.key,
         sceneBg,
+        sceneFrameUrl: deviceFrameUrl,
         render: (editable = false) => (
           <ScreenshotScene
             spec={layoutSpec}
@@ -735,12 +979,19 @@ export function buildScreenshotEntries({
             headlineColor={colors.headlineColor}
             subheadColor={colors.subheadColor}
             fontSizeScale={fontSizeScale}
+            deviceScale={resolvedDeviceScale}
+            deviceRotate={resolvedDeviceRotate}
             captureUrl={capture.url}
             secondCaptureUrl={second?.url}
             secondSceneId={secondScene}
             decorations={decorations}
             locale={locale}
             onEdit={editable && onCopy ? (field, text) => onCopy(scene.id, field, text) : undefined}
+            onTransform={
+              editable && onSceneTransform
+                ? (next) => onSceneTransform(scene.id, next)
+                : undefined
+            }
             assetVersion={assetVersion}
           />
         ),

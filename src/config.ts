@@ -18,12 +18,13 @@ import {
   isRtlLocale,
   type Locale,
   type PatternType,
+  type SceneTransform,
   type TemplateChoice,
   type Theme,
 } from "./manifest-schema.ts";
 import { DEVICES, type DeviceKey } from "./specs.ts";
 
-export { type Decoration, isRtlLocale, type Locale, type Theme };
+export { type Decoration, isRtlLocale, type Locale, type SceneTransform, type Theme };
 
 /** Bezel art bundled in AppAssets' own assets/, one PNG per variant. */
 export const FRAME_VARIANTS = [
@@ -48,6 +49,10 @@ export type ScreenshotScene = {
   background?: string;
   /** Overrides theme.layout for this scene; a key from src/layouts.ts. */
   layout?: LayoutKey;
+  /** Overrides cfg.frame for this iPhone scene; a bundled FrameVariant slug. */
+  frame?: FrameVariant;
+  /** Per-scene device scale/rotation delta overriding layout defaults. */
+  transform?: SceneTransform;
   /**
    * Id of another screenshot scene whose capture fills the second device in
    * the duo and panorama-duo layouts. Defaults to the next scene.
@@ -247,6 +252,13 @@ export type DesignOverrides = {
   screenOnly?: boolean;
   /** Layout overrides per screenshot scene id. */
   sceneLayouts?: Record<string, LayoutKey>;
+  /** Frame variant overrides per screenshot scene id (mix 2D and 3D mockups per slide). */
+  sceneFrames?: Record<string, FrameVariant | "">;
+  /** Global device size scale multiplier and rotation delta. */
+  deviceScale?: number;
+  deviceRotate?: number;
+  /** Per-scene device size scale and rotation overrides. */
+  sceneTransforms?: Record<string, SceneTransform | null>;
   /** Per-scene background overrides. */
   sceneBackgrounds?: Record<string, string>;
   /** Per-scene badge decorations. */
@@ -364,6 +376,23 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
     }
     cfg.sceneLayouts = { ...cfg.sceneLayouts, ...overrides };
   }
+  if (design.sceneFrames) {
+    for (const scene of cfg.scenes) {
+      if (!isScreenshot(scene) || !(scene.id in design.sceneFrames)) continue;
+      const raw = design.sceneFrames[scene.id];
+      if (!raw) {
+        scene.frame = undefined;
+        continue;
+      }
+      const clean = String(raw).replace(/^\/?frames\//, "").replace(/\.png$/, "") as FrameVariant;
+      if (!FRAME_VARIANTS.includes(clean)) {
+        throw new Error(
+          `Unknown frame variant "${clean}". Available: ${FRAME_VARIANTS.join(", ")}`,
+        );
+      }
+      scene.frame = clean;
+    }
+  }
   if (design.sceneBackgrounds) {
     for (const scene of cfg.scenes) {
       if (isScreenshot(scene) && design.sceneBackgrounds[scene.id]) {
@@ -392,6 +421,30 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
   }
   if (design.locales && Array.isArray(design.locales) && design.locales.length > 0) {
     cfg.locales = Array.from(new Set([...cfg.locales, ...design.locales]));
+  }
+  if (design.deviceScale !== undefined && Number.isFinite(design.deviceScale)) {
+    cfg.theme.deviceScale = Math.max(0.4, Math.min(2.0, design.deviceScale));
+  }
+  if (design.deviceRotate !== undefined && Number.isFinite(design.deviceRotate)) {
+    cfg.theme.deviceRotate = Math.max(-180, Math.min(180, design.deviceRotate));
+  }
+  if (design.sceneTransforms) {
+    for (const scene of cfg.scenes) {
+      if (!isScreenshot(scene) || !(scene.id in design.sceneTransforms)) continue;
+      const tr = design.sceneTransforms[scene.id];
+      if (!tr || (tr.scale === undefined && tr.rotate === undefined)) {
+        scene.transform = undefined;
+        continue;
+      }
+      scene.transform = {
+        ...(tr.scale !== undefined && Number.isFinite(tr.scale)
+          ? { scale: Math.max(0.4, Math.min(2.0, tr.scale)) }
+          : {}),
+        ...(tr.rotate !== undefined && Number.isFinite(tr.rotate)
+          ? { rotate: Math.max(-180, Math.min(180, tr.rotate)) }
+          : {}),
+      };
+    }
   }
   if (design.backgroundPattern !== undefined)
     cfg.theme.backgroundPattern = design.backgroundPattern;

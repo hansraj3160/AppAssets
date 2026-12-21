@@ -1,9 +1,11 @@
 import { ChevronLeft, ChevronRight, Download, Loader2, Sparkles, X } from "lucide-react";
 import { memo, useEffect } from "react";
-import type { Design } from "../../manifest";
+import type { Design, SceneTransform } from "../../manifest";
 import { BadgePickerPopover } from "../BadgePickerPopover";
 import { layoutOptions } from "../design-panel/palettes";
 import { SceneBackgroundPopover } from "../SceneBackgroundPopover";
+import { SceneFramePopover } from "../SceneFramePopover";
+import { SceneTransformPopover } from "../SceneTransformPopover";
 import { Select } from "../Sidebar";
 import { Button } from "../ui/button";
 import type { BadgeConfig, StripEntry } from "./helpers";
@@ -60,6 +62,16 @@ export const Lightbox = memo(function Lightbox({
   globalBackground,
   sceneBackground,
   onSceneBackground,
+  globalFrame,
+  sceneFrame,
+  frameVariants,
+  canOverrideFrame = false,
+  onSceneFrame,
+  deviceScale = 1,
+  deviceRotate = 0,
+  sceneTransform,
+  onSceneTransform,
+  onApplyTransformAll,
   badge,
   onSceneBadge,
   onDownload,
@@ -75,6 +87,16 @@ export const Lightbox = memo(function Lightbox({
   globalBackground: string;
   sceneBackground?: string;
   onSceneBackground?: (bg: string | undefined) => void;
+  globalFrame?: string;
+  sceneFrame?: string;
+  frameVariants?: string[];
+  canOverrideFrame?: boolean;
+  onSceneFrame?: (frame: string | undefined) => void;
+  deviceScale?: number;
+  deviceRotate?: number;
+  sceneTransform?: SceneTransform;
+  onSceneTransform?: (transform: SceneTransform | undefined) => void;
+  onApplyTransformAll?: (transform: SceneTransform) => void;
   badge?: BadgeConfig;
   onSceneBadge?: (badge: BadgeConfig | undefined) => void;
   onDownload?: () => void;
@@ -85,7 +107,12 @@ export const Lightbox = memo(function Lightbox({
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && e.target.isContentEditable) return;
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.dataset.transformHandle === "true")
+      ) {
+        return;
+      }
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") onStep(-1);
       else if (e.key === "ArrowRight") onStep(1);
@@ -141,6 +168,25 @@ export const Lightbox = memo(function Lightbox({
               globalBackground={globalBackground}
               onChange={onSceneBackground ?? (() => {})}
             />
+            {canOverrideFrame && globalFrame && frameVariants && onSceneFrame ? (
+              <SceneFramePopover
+                value={sceneFrame}
+                globalFrame={globalFrame}
+                frameVariants={frameVariants}
+                onChange={onSceneFrame}
+                variant="lightbox"
+              />
+            ) : null}
+            {onSceneTransform ? (
+              <SceneTransformPopover
+                value={sceneTransform}
+                defaultScale={deviceScale}
+                defaultRotate={deviceRotate}
+                onChange={onSceneTransform}
+                onApplyAll={onApplyTransformAll}
+                variant="lightbox"
+              />
+            ) : null}
             <BadgePickerPopover badge={badge} onChange={onSceneBadge ?? (() => {})} />
           </>
         ) : null}

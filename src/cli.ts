@@ -70,9 +70,40 @@ async function main() {
   // studio's saved choices). Copy a value into the config to keep it.
   const font = opt("font");
   const fontSizeScale = opt("font-size-scale");
+  const deviceScaleOpt = opt("device-scale");
+  const deviceRotateOpt = opt("device-rotate");
+  const sceneFrameArg = opt("scene-frame");
+  let cliSceneFrames: Record<string, FrameVariant> | undefined;
+  if (sceneFrameArg) {
+    const eq = sceneFrameArg.indexOf("=");
+    if (eq > 0) {
+      cliSceneFrames = {
+        [sceneFrameArg.slice(0, eq)]: sceneFrameArg.slice(eq + 1) as FrameVariant,
+      };
+    }
+  }
+  const sceneTransformArg = opt("scene-transform");
+  let cliSceneTransforms: Record<string, { scale?: number; rotate?: number }> | undefined;
+  if (sceneTransformArg) {
+    const eq = sceneTransformArg.indexOf("=");
+    if (eq > 0) {
+      const sid = sceneTransformArg.slice(0, eq);
+      const [sStr, rStr] = sceneTransformArg.slice(eq + 1).split(",");
+      cliSceneTransforms = {
+        [sid]: {
+          ...(sStr ? { scale: Number(sStr) } : {}),
+          ...(rStr ? { rotate: Number(rStr) } : {}),
+        },
+      };
+    }
+  }
   applyDesign(cfg, {
     background: opt("background"),
     frame: opt("frame") as FrameVariant | undefined,
+    sceneFrames: cliSceneFrames,
+    deviceScale: deviceScaleOpt !== undefined ? Number(deviceScaleOpt) : undefined,
+    deviceRotate: deviceRotateOpt !== undefined ? Number(deviceRotateOpt) : undefined,
+    sceneTransforms: cliSceneTransforms,
     fontFamily: font ? fontStack(font) : undefined, // throws on an unknown key
     template: opt("template") === "none" ? "" : opt("template"),
     layout: opt("layout") as LayoutKey | undefined,

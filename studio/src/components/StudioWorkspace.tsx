@@ -194,6 +194,8 @@ export function StudioWorkspace({
     headlineColor,
     subheadColor,
     fontSizeScale,
+    deviceScale,
+    deviceRotate,
     backgroundPattern,
     patternOpacity,
     patternColor,
@@ -204,6 +206,8 @@ export function StudioWorkspace({
     template,
     screenOnly,
     sceneLayouts,
+    sceneFrames,
+    sceneTransforms,
     sceneBackgrounds,
     sceneBadges,
     order,
@@ -297,6 +301,42 @@ export function StudioWorkspace({
         else delete next[sceneId];
         return { ...prev, sceneBackgrounds: next };
       }),
+    [set],
+  );
+
+  const setSceneFrame = useCallback(
+    (sceneId: string, frameVariant: string | undefined) =>
+      set("sceneFrames", (prev) => {
+        const next = { ...prev.sceneFrames };
+        if (frameVariant) next[sceneId] = frameVariant;
+        else delete next[sceneId];
+        return { ...prev, sceneFrames: next };
+      }),
+    [set],
+  );
+
+  const setSceneTransform = useCallback(
+    (sceneId: string, transform: { scale?: number; rotate?: number } | undefined) =>
+      set(`sceneTransform:${sceneId}`, (prev) => {
+        const next = { ...prev.sceneTransforms };
+        if (transform && (transform.scale !== undefined || transform.rotate !== undefined)) {
+          next[sceneId] = transform;
+        } else {
+          delete next[sceneId];
+        }
+        return { ...prev, sceneTransforms: next };
+      }),
+    [set],
+  );
+
+  const applyTransformAll = useCallback(
+    (transform: { scale?: number; rotate?: number }) =>
+      set("deviceTransformAll", (prev) => ({
+        ...prev,
+        deviceScale: transform.scale ?? 1,
+        deviceRotate: transform.rotate ?? 0,
+        sceneTransforms: {},
+      })),
     [set],
   );
 
@@ -457,6 +497,8 @@ export function StudioWorkspace({
           validSceneIds,
         ),
         sceneLayouts: filterSceneRecord(prev.sceneLayouts, validSceneIds),
+        sceneFrames: filterSceneRecord(prev.sceneFrames, validSceneIds),
+        sceneTransforms: filterSceneRecord(prev.sceneTransforms, validSceneIds),
         sceneBackgrounds: filterSceneRecord(prev.sceneBackgrounds, validSceneIds),
         sceneBadges: filterSceneRecord(prev.sceneBadges, validSceneIds),
       });
@@ -761,6 +803,8 @@ export function StudioWorkspace({
             layout={layout}
             screenOnly={screenOnly}
             fontSizeScale={fontSizeScale}
+            deviceScale={deviceScale}
+            deviceRotate={deviceRotate}
             viewMode={canvasView}
             onViewModeChange={setCanvasView}
             onSaveDesign={flushDesign}
@@ -896,12 +940,16 @@ export function StudioWorkspace({
                         headlineColor={headlineColor}
                         subheadColor={subheadColor}
                         fontSizeScale={fontSizeScale}
+                        deviceScale={deviceScale}
+                        deviceRotate={deviceRotate}
                         copy={copy}
                         order={order}
                         template={resolvedTemplate}
                         layout={layout}
                         screenOnly={screenOnly}
                         sceneLayouts={sceneLayouts}
+                        sceneFrames={sceneFrames}
+                        sceneTransforms={sceneTransforms}
                         sceneBackgrounds={sceneBackgrounds}
                         sceneBadges={sceneBadges}
                         appInfo={appInfo}
@@ -925,12 +973,16 @@ export function StudioWorkspace({
                         headlineColor={headlineColor}
                         subheadColor={subheadColor}
                         fontSizeScale={fontSizeScale}
+                        deviceScale={deviceScale}
+                        deviceRotate={deviceRotate}
                         copy={copy}
                         order={order}
                         template={resolvedTemplate}
                         layout={layout}
                         screenOnly={screenOnly}
                         sceneLayouts={sceneLayouts}
+                        sceneFrames={sceneFrames}
+                        sceneTransforms={sceneTransforms}
                         sceneBackgrounds={sceneBackgrounds}
                         sceneBadges={sceneBadges}
                         appInfo={appInfo}
@@ -950,6 +1002,8 @@ export function StudioWorkspace({
                         headlineColor={headlineColor}
                         subheadColor={subheadColor}
                         fontSizeScale={fontSizeScale}
+                        deviceScale={deviceScale}
+                        deviceRotate={deviceRotate}
                         backgroundPattern={backgroundPattern}
                         patternOpacity={patternOpacity}
                         patternColor={patternColor}
@@ -964,6 +1018,11 @@ export function StudioWorkspace({
                         screenOnly={screenOnly}
                         sceneLayouts={sceneLayouts}
                         onSceneLayout={setSceneLayout}
+                        sceneFrames={sceneFrames}
+                        onSceneFrame={setSceneFrame}
+                        sceneTransforms={sceneTransforms}
+                        onSceneTransform={setSceneTransform}
+                        onApplyTransformAll={applyTransformAll}
                         sceneBackgrounds={sceneBackgrounds}
                         onSceneBackground={setSceneBackground}
                         sceneBadges={sceneBadges}

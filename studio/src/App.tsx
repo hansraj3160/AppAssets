@@ -156,6 +156,54 @@ function AppContent() {
     return () => window.removeEventListener("appassets:refresh", onRefreshEvent);
   }, [refresh]);
 
+  // Auto-refresh studio when external CLI commands or config/capture edits change disk state
+  useEffect(() => {
+    if (screen !== "studio" || typeof EventSource === "undefined") return;
+    let pendingRefresh = false;
+    let pendingAssetsBump = false;
+    const es = new EventSource(`/api/events?sessionId=${encodeURIComponent(sessionId)}`);
+
+    const applyUpdate = (needsAssetBump: boolean) => {
+      if (needsAssetBump) {
+        window.dispatchEvent(new CustomEvent("appassets:assets-updated"));
+      }
+      void refresh(sessionId);
+    };
+
+    const onSseRefresh = (ev: MessageEvent) => {
+      let reason = "manifest";
+      try {
+        const data = JSON.parse(String(ev.data || "{}")) as { reason?: string };
+        if (data.reason) reason = data.reason;
+      } catch {}
+      const needsAssetBump = reason === "captures" || reason === "manifest";
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        pendingRefresh = true;
+        if (needsAssetBump) pendingAssetsBump = true;
+        return;
+      }
+      applyUpdate(needsAssetBump);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && pendingRefresh) {
+        const bump = pendingAssetsBump;
+        pendingRefresh = false;
+        pendingAssetsBump = false;
+        applyUpdate(bump);
+      }
+    };
+
+    es.addEventListener("refresh", onSseRefresh as EventListener);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      es.removeEventListener("refresh", onSseRefresh as EventListener);
+      document.removeEventListener("visibilitychange", onVisibility);
+      es.close();
+    };
+  }, [screen, sessionId, refresh]);
+
   const studioActions = useMemo(
     () => ({
       refresh: () => refresh(),

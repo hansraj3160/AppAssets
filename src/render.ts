@@ -28,7 +28,9 @@ import {
   resolveCopyColors,
   resolvedScenes,
   type Theme,
+  variantFramePath,
 } from "./config.ts";
+import { frameGeometryForVariant } from "./frame.ts";
 import { execOrThrow } from "./exec.ts";
 import {
   ensureCjkFontsLoaded,
@@ -74,9 +76,17 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
   // Each device brings its own bezel art and geometry: the config's frame on
   // iOS, the bundled (or config-supplied) Pixel art on android. A device spec
   // can force screen-only rendering, which drops the bezel entirely.
-  const { image, geom } = deviceFrame(cfg, deviceKey);
+  const defaultFrame = deviceFrame(cfg, deviceKey);
   const screenOnly = Boolean(cfg.theme.screenOnly || spec.screenOnly);
-  const bezel = screenOnly ? null : await loadImage(image);
+  const bezelCache = new Map<string, Promise<Image>>();
+  const loadBezel = (imagePath: string) => {
+    let p = bezelCache.get(imagePath);
+    if (!p) {
+      p = loadImage(imagePath);
+      bezelCache.set(imagePath, p);
+    }
+    return p;
+  };
 
   const tile = spec.screenshot;
   const findShot = (sceneId: string) => {
@@ -120,7 +130,18 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
   const files = await Promise.all(
     jobs.map(async ({ scene, layout, secondScene, first }) => {
       console.log(`  frame ${scene.id}`);
-      const c = compose(layout, tile, cfg.theme, { screenOnly, geom });
+      const sceneVariant = scene.frame && spec.platform === "ios" ? scene.frame : undefined;
+      const sceneGeom = sceneVariant ? frameGeometryForVariant(sceneVariant) : defaultFrame.geom;
+      const sceneImage = sceneVariant ? variantFramePath(sceneVariant) : defaultFrame.image;
+      const bezel = screenOnly ? null : await loadBezel(sceneImage);
+      const deviceScale = scene.transform?.scale ?? cfg.theme.deviceScale;
+      const deviceRotate = scene.transform?.rotate ?? cfg.theme.deviceRotate;
+      const c = compose(layout, tile, cfg.theme, {
+        screenOnly,
+        geom: sceneGeom,
+        deviceScale,
+        deviceRotate,
+      });
 
       const canvas = createCanvas(c.width, c.height);
       const ctx = canvas.getContext("2d");
@@ -785,6 +806,9 @@ export function drawDeviceShadow(
     ];
     const sil = create3dSilhouette(fw, fh, localQuad, isBezel ? bezel : null);
     const OFFSCREEN = 20000;
+    const rad = ((device.rotate || 0) * Math.PI) / 180;
+    const offDx = -OFFSCREEN * Math.cos(rad);
+    const offDy = OFFSCREEN * Math.sin(rad);
 
     if (!isBezel) {
       ctx.save();
@@ -792,7 +816,7 @@ export function drawDeviceShadow(
       ctx.shadowBlur = tile.width * SCREEN_SHADOW.blur;
       ctx.shadowOffsetX = OFFSCREEN;
       ctx.shadowOffsetY = tile.width * SCREEN_SHADOW.offsetY;
-      ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+      ctx.drawImage(sil, frame.left + offDx, frame.top + offDy);
       ctx.restore();
       return;
     }
@@ -803,7 +827,7 @@ export function drawDeviceShadow(
     ctx.shadowBlur = tile.width * 0.022;
     ctx.shadowOffsetX = OFFSCREEN;
     ctx.shadowOffsetY = tile.width * 0.016;
-    ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+    ctx.drawImage(sil, frame.left + offDx, frame.top + offDy);
     ctx.restore();
 
     // Diffused ambient shadow along angled silhouette
@@ -812,7 +836,7 @@ export function drawDeviceShadow(
     ctx.shadowBlur = tile.width * 0.085;
     ctx.shadowOffsetX = OFFSCREEN;
     ctx.shadowOffsetY = tile.width * 0.04;
-    ctx.drawImage(sil, frame.left - OFFSCREEN, frame.top);
+    ctx.drawImage(sil, frame.left + offDx, frame.top + offDy);
     ctx.restore();
     return;
   }

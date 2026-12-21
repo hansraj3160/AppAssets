@@ -398,4 +398,174 @@ describe("modern background rendering system", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  test("renderScreenshots mixes 2D and 3D frames across scenes in the same export", async () => {
+    const root = await mkdtemp(join(tmpdir(), "appassets-mixed-2d3d-"));
+    const outDir = join(root, "out");
+    try {
+      const rawDir = join(outDir, "raw", "iphone-6.9");
+      await mkdir(rawDir, { recursive: true });
+      const shot1 = join(rawDir, "01-home.png");
+      const shot2 = join(rawDir, "02-detail.png");
+      const mkShot = async (path: string, color: string) => {
+        const c = createCanvas(600, 1300);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 600, 1300);
+        await writeFile(path, c.toBuffer("image/png"));
+      };
+      await mkShot(shot1, "#00FF66");
+      await mkShot(shot2, "#FF0066");
+      await writeFile(
+        join(rawDir, "manifest.json"),
+        JSON.stringify({
+          device: "iphone-6.9",
+          screenshots: [
+            { sceneId: "home", file: shot1 },
+            { sceneId: "detail", file: shot2 },
+          ],
+          preview: null,
+        }),
+      );
+
+      const cfg: any = {
+        root,
+        outDir,
+        configPath: join(root, "appassets.config.ts"),
+        flowsDir: join(root, "flows"),
+        appRoot: root,
+        appPath: root,
+        bundleId: "com.test.app",
+        appearance: "light",
+        devices: ["iphone-6.9"],
+        locales: ["en-US"],
+        frame: { variant: "17-pro-silver" }, // 2D default
+        store: {
+          name: "MixTest",
+          subtitle: { "en-US": "Sub" },
+          developer: "Dev",
+          category: "Finance",
+          rating: 5,
+          ratingCount: "1K",
+          ageRating: "4+",
+          price: "Free",
+          description: { "en-US": "Desc" },
+        },
+        theme: {
+          background: "#0B1220",
+          headlineColor: "#FFFFFF",
+          subheadColor: "#94A3B8",
+          fontFamily: "system",
+          copyHeightRatio: 0.24,
+          deviceWidthRatio: 0.78,
+          layout: "classic",
+          screenOnly: false,
+        },
+        scenes: [
+          { kind: "screenshot", id: "home", flow: "home", headline: { "en-US": "2D Slide" } },
+          {
+            kind: "screenshot",
+            id: "detail",
+            flow: "detail",
+            frame: "17-pro-3d-titanium",
+            headline: { "en-US": "3D Slide" },
+          },
+        ],
+      };
+
+      const files = await renderScreenshots(cfg, "iphone-6.9", "en-US");
+      expect(files).toHaveLength(2);
+      const img1 = await loadImage(files[0]!);
+      const img2 = await loadImage(files[1]!);
+      expect(img1.width).toBe(1320);
+      expect(img2.width).toBe(1320);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("renders scaled and rotated 2D and 3D mockups per scene", async () => {
+    const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+    const { renderScreenshots } = await import("./render.ts");
+
+    const root = await mkdtemp(join(tmpdir(), "appassets-transform-render-"));
+    const outDir = join(root, "out");
+    const rawDir = join(outDir, "raw", "iphone-6.9");
+    await mkdir(rawDir, { recursive: true });
+
+    try {
+      const cap = createCanvas(400, 860);
+      const ctx = cap.getContext("2d");
+      ctx.fillStyle = "#10B981";
+      ctx.fillRect(0, 0, 400, 860);
+      const shot1 = join(rawDir, "home.png");
+      await writeFile(shot1, cap.toBuffer("image/png"));
+
+      await writeFile(
+        join(rawDir, "manifest.json"),
+        JSON.stringify({
+          device: "iphone-6.9",
+          screenshots: [{ sceneId: "home", file: shot1 }],
+          preview: null,
+        }),
+      );
+
+      const cfg: any = {
+        root,
+        outDir,
+        configPath: join(root, "appassets.config.ts"),
+        flowsDir: join(root, "flows"),
+        appRoot: root,
+        appPath: root,
+        bundleId: "com.test.app",
+        appearance: "light",
+        devices: ["iphone-6.9"],
+        locales: ["en-US"],
+        frame: { variant: "17-pro-3d-titanium" },
+        store: {
+          name: "TransformTest",
+          subtitle: { "en-US": "Sub" },
+          developer: "Dev",
+          category: "Finance",
+          rating: 5,
+          ratingCount: "1K",
+          ageRating: "4+",
+          price: "Free",
+          description: { "en-US": "Desc" },
+        },
+        theme: {
+          background: "#FFFFFF",
+          headlineColor: "#111827",
+          subheadColor: "#4B5563",
+          fontFamily: "system",
+          copyHeightRatio: 0.24,
+          deviceWidthRatio: 0.78,
+          layout: "classic",
+          screenOnly: false,
+          deviceScale: 0.85,
+          deviceRotate: 12,
+        },
+        scenes: [
+          {
+            kind: "screenshot",
+            id: "home",
+            flow: "home",
+            transform: { scale: 0.8, rotate: 12 },
+            headline: { "en-US": "Rotated 3D" },
+          },
+        ],
+      };
+
+      const files = await renderScreenshots(cfg, "iphone-6.9", "en-US");
+      expect(files).toHaveLength(1);
+      const img = await loadImage(files[0]!);
+      expect(img.width).toBe(1320);
+      expect(img.height).toBe(2868);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

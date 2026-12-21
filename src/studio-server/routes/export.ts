@@ -102,6 +102,12 @@ export function exportHandler(api: StudioApi): (sub: string) => Handler {
       if (opts.layout) flags.push("--layout", opts.layout);
       if (opts.screenOnly) flags.push("--screen-only");
       if (opts.fontSizeScale) flags.push("--font-size-scale", String(opts.fontSizeScale));
+      if (opts.deviceScale !== undefined && Number.isFinite(opts.deviceScale)) {
+        flags.push("--device-scale", String(opts.deviceScale));
+      }
+      if (opts.deviceRotate !== undefined && Number.isFinite(opts.deviceRotate)) {
+        flags.push("--device-rotate", String(opts.deviceRotate));
+      }
 
       res.writeHead(200, {
         "Content-Type": "text/plain; charset=utf-8",
@@ -372,11 +378,16 @@ export function singleExportHandler(api: StudioApi): Handler {
     const force = url.searchParams.get("force") === "1" || url.searchParams.get("force") === "true";
     const background = url.searchParams.get("background");
     const frame = url.searchParams.get("frame");
+    const sceneFrame = url.searchParams.get("sceneFrame");
     const font = url.searchParams.get("font");
     const template = url.searchParams.get("template");
     const layout = url.searchParams.get("layout");
     const screenOnly = url.searchParams.get("screenOnly") === "true";
     const fontSizeScale = url.searchParams.get("fontSizeScale");
+    const deviceScale = url.searchParams.get("deviceScale");
+    const deviceRotate = url.searchParams.get("deviceRotate");
+    const sceneScale = url.searchParams.get("sceneScale");
+    const sceneRotate = url.searchParams.get("sceneRotate");
 
     if (!rawSceneId) {
       res.statusCode = 400;
@@ -426,11 +437,20 @@ export function singleExportHandler(api: StudioApi): Handler {
             const cleanFrame = frame.replace(/^\/?frames\//, "").replace(/\.png$/, "");
             flags.push("--frame", cleanFrame);
           }
+          if (sceneFrame) {
+            const cleanSceneFrame = sceneFrame.replace(/^\/?frames\//, "").replace(/\.png$/, "");
+            flags.push("--scene-frame", `${sceneId}=${cleanSceneFrame}`);
+          }
           if (font) flags.push("--font", font);
           if (template && template !== "none") flags.push("--template", template);
           if (layout) flags.push("--layout", layout);
           if (screenOnly) flags.push("--screen-only");
           if (fontSizeScale) flags.push("--font-size-scale", fontSizeScale);
+          if (deviceScale) flags.push("--device-scale", deviceScale);
+          if (deviceRotate) flags.push("--device-rotate", deviceRotate);
+          if (sceneScale || sceneRotate) {
+            flags.push("--scene-transform", `${sceneId}=${sceneScale ?? ""},${sceneRotate ?? ""}`);
+          }
 
           const [bin, ...prefix] = cli;
           const execRes = await exec(
@@ -563,6 +583,12 @@ export function selectedExportZipHandler(api: StudioApi): Handler {
           if (body.layout) flags.push("--layout", body.layout);
           if (body.screenOnly) flags.push("--screen-only");
           if (body.fontSizeScale) flags.push("--font-size-scale", String(body.fontSizeScale));
+          if (body.deviceScale !== undefined && Number.isFinite(body.deviceScale)) {
+            flags.push("--device-scale", String(body.deviceScale));
+          }
+          if (body.deviceRotate !== undefined && Number.isFinite(body.deviceRotate)) {
+            flags.push("--device-rotate", String(body.deviceRotate));
+          }
 
           const [bin, ...prefix] = cli;
           const execRes = await exec(

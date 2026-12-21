@@ -6,6 +6,7 @@ import type {
   DeviceEntry,
   SavedDesign,
   SceneCopy,
+  SceneTransform,
   StoreManifest,
 } from "../manifest";
 
@@ -35,6 +36,8 @@ export type DesignState = {
   headlineColor: string;
   subheadColor: string;
   fontSizeScale: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   backgroundPattern?: PatternType;
   patternOpacity?: number;
   patternColor?: string;
@@ -47,6 +50,10 @@ export type DesignState = {
   screenOnly: boolean;
   /** Per-scene layout overrides; a scene absent here follows `layout`. */
   sceneLayouts: Record<string, string>;
+  /** Per-scene frame variant overrides (for mixing 2D & 3D frames across slides). */
+  sceneFrames: Record<string, string>;
+  /** Per-scene device scale & rotation overrides. */
+  sceneTransforms: Record<string, SceneTransform>;
   /** Per-scene background overrides. */
   sceneBackgrounds: Record<string, string>;
   /** Per-scene badge decorations. */
@@ -118,6 +125,30 @@ export function initialSceneLayouts(
   return out;
 }
 
+export function initialSceneFrames(design: Design, saved: SavedDesign): Record<string, string> {
+  const out: Record<string, string> = {};
+  const valid = new Set(design.frameVariants);
+  for (const scene of design.scenes) {
+    const candidate = saved.sceneFrames?.[scene.id] ?? scene.frame;
+    if (candidate && valid.has(candidate)) out[scene.id] = candidate;
+  }
+  return out;
+}
+
+export function initialSceneTransforms(
+  design: Design,
+  saved: SavedDesign,
+): Record<string, SceneTransform> {
+  const out: Record<string, SceneTransform> = {};
+  for (const scene of design.scenes) {
+    const tr = saved.sceneTransforms?.[scene.id] ?? scene.transform;
+    if (tr && (tr.scale !== undefined || tr.rotate !== undefined)) {
+      out[scene.id] = tr;
+    }
+  }
+  return out;
+}
+
 /** Ids no longer in the config are dropped, new ones follow the saved order. */
 export function initialOrder(design: Design, saved: SavedDesign): string[] {
   const ids = design.scenes.map((s) => s.id);
@@ -141,6 +172,8 @@ export function buildDesignState(
     headlineColor: saved.headlineColor ?? "",
     subheadColor: saved.subheadColor ?? "",
     fontSizeScale: saved.fontSizeScale ?? 1,
+    deviceScale: saved.deviceScale ?? design.theme.deviceScale,
+    deviceRotate: saved.deviceRotate ?? design.theme.deviceRotate,
     backgroundPattern: saved.backgroundPattern ?? design.theme.backgroundPattern ?? "none",
     patternOpacity: saved.patternOpacity ?? design.theme.patternOpacity ?? 0.05,
     patternColor: saved.patternColor ?? design.theme.patternColor,
@@ -151,6 +184,8 @@ export function buildDesignState(
     template: initialTemplate(design, saved),
     screenOnly: saved.screenOnly ?? design.screenOnly,
     sceneLayouts: initialSceneLayouts(design, saved, knownLayout),
+    sceneFrames: initialSceneFrames(design, saved),
+    sceneTransforms: initialSceneTransforms(design, saved),
     sceneBackgrounds: saved.sceneBackgrounds ?? {},
     sceneBadges: saved.sceneBadges ?? {},
     order: initialOrder(design, saved),
@@ -186,6 +221,10 @@ export function buildSavePayload(state: DesignState, appInfo: AppInfo): SavedDes
     headlineColor: state.headlineColor || undefined,
     subheadColor: state.subheadColor || undefined,
     fontSizeScale: state.fontSizeScale !== 1 ? state.fontSizeScale : undefined,
+    deviceScale:
+      state.deviceScale !== undefined && state.deviceScale !== 1 ? state.deviceScale : undefined,
+    deviceRotate:
+      state.deviceRotate !== undefined && state.deviceRotate !== 0 ? state.deviceRotate : undefined,
     backgroundPattern: state.backgroundPattern !== "none" ? state.backgroundPattern : undefined,
     patternOpacity: state.patternOpacity !== 0.05 ? state.patternOpacity : undefined,
     patternColor: state.patternColor || undefined,
@@ -197,6 +236,9 @@ export function buildSavePayload(state: DesignState, appInfo: AppInfo): SavedDes
     layout: state.layout,
     screenOnly: state.screenOnly,
     sceneLayouts: Object.keys(state.sceneLayouts).length > 0 ? state.sceneLayouts : undefined,
+    sceneFrames: Object.keys(state.sceneFrames).length > 0 ? state.sceneFrames : undefined,
+    sceneTransforms:
+      Object.keys(state.sceneTransforms).length > 0 ? state.sceneTransforms : undefined,
     sceneBackgrounds:
       Object.keys(state.sceneBackgrounds).length > 0 ? state.sceneBackgrounds : undefined,
     sceneBadges: Object.keys(state.sceneBadges).length > 0 ? state.sceneBadges : undefined,

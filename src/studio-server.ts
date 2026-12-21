@@ -32,6 +32,7 @@ import {
   singleExportHandler,
 } from "./studio-server/routes/export.ts";
 import type { Handler, StudioApi } from "./studio-server/types.ts";
+import { eventsHandler, markInternalWrite } from "./studio-server/watcher.ts";
 import {
   getSessionIdFromRequest,
   pruneOldWorkspaces,
@@ -92,6 +93,7 @@ export {
   localesHandler,
   renderAppIconCanvas,
 } from "./studio-server/routes/design.ts";
+export { eventsHandler, markInternalWrite } from "./studio-server/watcher.ts";
 export {
   bannerExportHandler,
   exportHandler,
@@ -148,10 +150,15 @@ export function createStudioRequestHandler(api: StudioApi): Handler {
   const aiCopy = aiCopyHandler(api);
   const icon = iconHandler(api);
   const health = healthHandler(api);
+  const events = eventsHandler(api);
 
   return (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const path = url.pathname;
+    if (req.method && req.method !== "GET" && path.startsWith("/api/")) {
+      markInternalWrite(getSessionIdFromRequest(req));
+    }
+    if (path === "/api/events") return events(req, res);
     if (path === "/api/health" || path === "/health") return health(req, res);
     if (path === "/api/icon") return icon(req, res);
     if (path === "/api/design") return design(req, res);

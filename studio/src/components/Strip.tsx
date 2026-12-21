@@ -10,6 +10,8 @@ import { CUSTOM_TEMPLATE } from "../lib/studioState";
 import { type DesignScene, fontKey } from "../manifest";
 import { BadgePickerPopover } from "./BadgePickerPopover";
 import { SceneBackgroundPopover } from "./SceneBackgroundPopover";
+import { SceneFramePopover } from "./SceneFramePopover";
+import { SceneTransformPopover } from "./SceneTransformPopover";
 import {
   downloadSingleScreenshot,
   MAX_SCREENSHOTS,
@@ -54,6 +56,8 @@ export const Strip = memo(function Strip({
   headlineColor,
   subheadColor,
   fontSizeScale,
+  deviceScale,
+  deviceRotate,
   backgroundPattern,
   patternOpacity,
   patternColor,
@@ -61,6 +65,11 @@ export const Strip = memo(function Strip({
   panoramaMode,
   sceneBackgrounds = {},
   onSceneBackground,
+  sceneFrames = {},
+  onSceneFrame,
+  sceneTransforms = {},
+  onSceneTransform,
+  onApplyTransformAll,
   sceneBadges = {},
   onSceneBadge,
   order,
@@ -77,6 +86,11 @@ export const Strip = memo(function Strip({
 }: StripProps) {
   const studioActions = useStudioActions();
   const [assetVersion, setAssetVersion] = useState(() => Date.now());
+  useEffect(() => {
+    const onAssetsUpdated = () => setAssetVersion(Date.now());
+    window.addEventListener("appassets:assets-updated", onAssetsUpdated);
+    return () => window.removeEventListener("appassets:assets-updated", onAssetsUpdated);
+  }, []);
   const [open, setOpenState] = useState<number | null>(null);
   const [named, setNamed] = useState<number | null>(null);
   const dragged = useRef(false);
@@ -183,15 +197,20 @@ export const Strip = memo(function Strip({
       headlineColor,
       subheadColor,
       fontSizeScale,
+      deviceScale,
+      deviceRotate,
       copy,
       order,
       template,
       layout,
       screenOnly,
       sceneLayouts,
+      sceneFrames,
+      sceneTransforms,
       sceneBackgrounds,
       sceneBadges,
       onCopy,
+      onSceneTransform,
       backgroundPattern,
       patternOpacity,
       patternColor,
@@ -238,6 +257,8 @@ export const Strip = memo(function Strip({
     copy,
     design,
     deviceBacklight,
+    deviceRotate,
+    deviceScale,
     fontFamily,
     fontSizeScale,
     frameUrl,
@@ -246,13 +267,16 @@ export const Strip = memo(function Strip({
     locale,
     onCopy,
     onSceneLayout,
+    onSceneTransform,
     order,
     panoramaMode,
     patternColor,
     patternOpacity,
     sceneBackgrounds,
     sceneBadges,
+    sceneFrames,
     sceneLayouts,
+    sceneTransforms,
     screenOnly,
     subheadColor,
     template,
@@ -347,7 +371,8 @@ export const Strip = memo(function Strip({
         count++;
         setBulkDownloadProgress(count);
         const parts = entry.key.split("#");
-        const resolvedSceneId = entry.targetSceneId ?? entry.sceneId ?? parts[0];
+        const targetId = entry.targetSceneId ?? entry.sceneId;
+        const resolvedSceneId = targetId ?? parts[0];
         const slice = parts[1] ? parseInt(parts[1], 10) : undefined;
         await downloadSingleScreenshot({
           sceneId: resolvedSceneId,
@@ -357,11 +382,15 @@ export const Strip = memo(function Strip({
           locale,
           background: (entry.targetSceneId && sceneBackgrounds[entry.targetSceneId]) || background,
           frameUrl,
+          sceneFrame: resolvedSceneId ? sceneFrames[resolvedSceneId] : undefined,
           fontFamily,
           template,
           layout,
           screenOnly,
           fontSizeScale,
+          deviceScale,
+          deviceRotate,
+          sceneTransform: resolvedSceneId ? sceneTransforms[resolvedSceneId] : undefined,
           design,
         });
         if (count < targetEntries.length) {
@@ -378,6 +407,8 @@ export const Strip = memo(function Strip({
   }, [
     background,
     design,
+    deviceRotate,
+    deviceScale,
     entries,
     fontFamily,
     fontSizeScale,
@@ -388,6 +419,8 @@ export const Strip = memo(function Strip({
     locale,
     notifyToast,
     sceneBackgrounds,
+    sceneFrames,
+    sceneTransforms,
     screenOnly,
     selectedKeys,
     template,
@@ -422,6 +455,8 @@ export const Strip = memo(function Strip({
           layout,
           screenOnly,
           fontSizeScale,
+          deviceScale,
+          deviceRotate,
         }),
       });
 
@@ -454,6 +489,8 @@ export const Strip = memo(function Strip({
   }, [
     background,
     design,
+    deviceRotate,
+    deviceScale,
     entries,
     fontFamily,
     fontSizeScale,
@@ -607,11 +644,15 @@ export const Strip = memo(function Strip({
           locale,
           background: (targetSceneId && sceneBackgrounds[targetSceneId]) || background,
           frameUrl,
+          sceneFrame: resolvedSceneId ? sceneFrames[resolvedSceneId] : undefined,
           fontFamily,
           template,
           layout,
           screenOnly,
           fontSizeScale,
+          deviceScale,
+          deviceRotate,
+          sceneTransform: resolvedSceneId ? sceneTransforms[resolvedSceneId] : undefined,
           design,
         });
       } catch (err) {
@@ -623,6 +664,8 @@ export const Strip = memo(function Strip({
     [
       background,
       design,
+      deviceRotate,
+      deviceScale,
       fontFamily,
       fontSizeScale,
       frameUrl,
@@ -631,6 +674,8 @@ export const Strip = memo(function Strip({
       locale,
       notifyToast,
       sceneBackgrounds,
+      sceneFrames,
+      sceneTransforms,
       screenOnly,
       template,
       tileSpec.key,
@@ -704,6 +749,9 @@ export const Strip = memo(function Strip({
     const isSelected = selectedKeys.has(entry.key);
     const targetId = entry.targetSceneId ?? entry.sceneId;
     const customBg = targetId ? sceneBackgrounds[targetId] : undefined;
+    const globalFrameSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
+    const customFrameSlug = targetId ? sceneFrames[targetId] : undefined;
+    const canOverrideFrame = !tileSpec.frame && !screenOnly && design.frameVariants.length > 1;
 
     const currentBadge =
       entry.slice !== undefined && entry.slice > 0
@@ -751,6 +799,25 @@ export const Strip = memo(function Strip({
                 side="bottom"
                 align="end"
               />
+              {canOverrideFrame && onSceneFrame ? (
+                <SceneFramePopover
+                  value={customFrameSlug}
+                  globalFrame={globalFrameSlug}
+                  frameVariants={design.frameVariants}
+                  onChange={(f) => onSceneFrame(targetId, f)}
+                  side="bottom"
+                  align="end"
+                />
+              ) : null}
+              {onSceneTransform ? (
+                <SceneTransformPopover
+                  value={sceneTransforms[targetId]}
+                  defaultScale={deviceScale ?? 1}
+                  defaultRotate={deviceRotate ?? 0}
+                  onChange={(t) => onSceneTransform(targetId, t)}
+                  onApplyAll={onApplyTransformAll}
+                />
+              ) : null}
               <BadgePickerPopover
                 badge={currentBadge}
                 onChange={(b) => {
@@ -973,6 +1040,34 @@ export const Strip = memo(function Strip({
               onSceneBackground(entries[open].targetSceneId!, bg);
             }
           }}
+          globalFrame={frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "")}
+          sceneFrame={
+            entries[open].targetSceneId ? sceneFrames[entries[open].targetSceneId!] : undefined
+          }
+          frameVariants={design.frameVariants}
+          canOverrideFrame={!tileSpec.frame && !screenOnly && design.frameVariants.length > 1}
+          onSceneFrame={(f) => {
+            if (entries[open]?.targetSceneId && onSceneFrame) {
+              onSceneFrame(entries[open].targetSceneId!, f);
+            }
+          }}
+          deviceScale={deviceScale ?? 1}
+          deviceRotate={deviceRotate ?? 0}
+          sceneTransform={
+            entries[open].targetSceneId
+              ? sceneTransforms[entries[open].targetSceneId!]
+              : undefined
+          }
+          onSceneTransform={
+            onSceneTransform
+              ? (t) => {
+                  if (entries[open]?.targetSceneId) {
+                    onSceneTransform(entries[open].targetSceneId!, t);
+                  }
+                }
+              : undefined
+          }
+          onApplyTransformAll={onApplyTransformAll}
           badge={
             entries[open].slice !== undefined && entries[open].slice > 0
               ? sceneBadges[entries[open].key]

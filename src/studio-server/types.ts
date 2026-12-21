@@ -25,6 +25,8 @@ export type ExportOptions = {
   layout?: string;
   screenOnly?: boolean;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   targets?: ExportTargets;
   selectedScenes?: string[];
 };

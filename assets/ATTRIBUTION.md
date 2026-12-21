@@ -16,7 +16,10 @@ Source Project and licensed under the
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), with the
 display rect the skin's `layout` file states punched transparent.
 
-The rest of goldie is MIT licensed.
+`17-pro-3d-titanium.png` and `17-pro-3d-titanium-left.png` are bundled
+3D perspective titanium iPhone mockups with transparent screen cutouts.
+
+The rest of AppAssets is MIT licensed (see `LICENSE` for copyright).
 
 ## Fonts
 

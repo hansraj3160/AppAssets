@@ -10,6 +10,7 @@ import {
   deleteAllHandler,
   deleteHandler,
   designHandler,
+  eventsHandler,
   exportHandler,
   faviconExportHandler,
   getSessionIdFromRequest,
@@ -17,6 +18,7 @@ import {
   iconHandler,
   importHandler,
   localesHandler,
+  markInternalWrite,
   replaceCaptureHandler,
   resolveWorkspacePaths,
   selectedExportZipHandler,
@@ -84,9 +86,17 @@ function appassetsApi(): Plugin {
   const locales = localesHandler(api);
   const aiCopy = aiCopyHandler(api);
   const health = healthHandler(api);
+  const events = eventsHandler(api);
   return {
     name: "appassets-api",
     configureServer(server: ViteDevServer) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.method && req.method !== "GET" && req.url?.startsWith("/api/")) {
+          markInternalWrite(getSessionIdFromRequest(req));
+        }
+        next();
+      });
+      server.middlewares.use("/api/events", events);
       server.middlewares.use("/api/health", health);
       server.middlewares.use("/health", health);
       server.middlewares.use("/api/ai/generate-copy", aiCopy);

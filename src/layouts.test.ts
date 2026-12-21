@@ -224,4 +224,36 @@ describe("resolveScenes", () => {
     const minQuadX = Math.min(...screenOnly.devices[0]!.screenQuad!.map(([x]) => x));
     expect(minQuadX).toBeCloseTo(screenOnly.devices[0]!.frame.left, 5);
   });
+
+  test("scales device around center and applies additive rotation in compose()", async () => {
+    const { IPHONE_3D_TITANIUM_FRAME } = await import("./frame.ts");
+    const base = compose(LAYOUTS.classic, tile, theme, { geom: IPHONE_3D_TITANIUM_FRAME });
+    const transformed = compose(LAYOUTS.classic, tile, theme, {
+      geom: IPHONE_3D_TITANIUM_FRAME,
+      deviceScale: 1.2,
+      deviceRotate: -15,
+    });
+
+    const bDev = base.devices[0]!;
+    const tDev = transformed.devices[0]!;
+
+    expect(tDev.frame.width).toBeCloseTo(bDev.frame.width * 1.2, 5);
+    expect(tDev.frame.height).toBeCloseTo(bDev.frame.height * 1.2, 5);
+    expect(tDev.frame.left + tDev.frame.width / 2).toBeCloseTo(
+      bDev.frame.left + bDev.frame.width / 2,
+      5,
+    );
+    expect(tDev.frame.top + tDev.frame.height / 2).toBeCloseTo(
+      bDev.frame.top + bDev.frame.height / 2,
+      5,
+    );
+    expect(tDev.rotate).toBe(-15);
+    expect(tDev.screenRef!.width).toBeCloseTo(bDev.screenRef!.width * 1.2, 5);
+
+    const tilted = compose(LAYOUTS["tilt-left"], tile, theme, { deviceRotate: 10 });
+    expect(tilted.devices[0]!.rotate).toBeCloseTo(
+      LAYOUTS["tilt-left"].devices[0]!.rotate + 10,
+      5,
+    );
+  });
 });

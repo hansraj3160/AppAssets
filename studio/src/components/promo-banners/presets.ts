@@ -250,12 +250,16 @@ export interface PromoBannersStudioProps {
   headlineColor?: string;
   subheadColor?: string;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   copy: Record<string, SceneCopy>;
   order: string[];
   template: string | string[];
   layout: string;
   screenOnly: boolean;
   sceneLayouts: Record<string, string>;
+  sceneFrames?: Record<string, string>;
+  sceneTransforms?: Record<string, { scale?: number; rotate?: number }>;
   sceneBackgrounds?: Record<string, string>;
   sceneBadges?: Record<
     string,

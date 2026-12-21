@@ -14,6 +14,7 @@ import {
   type DeviceEntry,
   fontKey,
   type SceneCopy,
+  type SceneTransform,
   type StoreManifest,
 } from "../../manifest";
 
@@ -45,6 +46,7 @@ export type ScreenshotEntry = {
   height: number;
   layoutKey: string;
   sceneBg: string;
+  sceneFrameUrl: string;
   render: (editable?: boolean) => ReactNode;
 };
 
@@ -78,6 +80,8 @@ export interface StripProps {
   headlineColor?: string;
   subheadColor?: string;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
   backgroundPattern?: PatternType;
   patternOpacity?: number;
   patternColor?: string;
@@ -85,6 +89,11 @@ export interface StripProps {
   panoramaMode?: boolean;
   sceneBackgrounds?: Record<string, string>;
   onSceneBackground?: (sceneId: string, bg: string | undefined) => void;
+  sceneFrames?: Record<string, string>;
+  onSceneFrame?: (sceneId: string, frame: string | undefined) => void;
+  sceneTransforms?: Record<string, SceneTransform>;
+  onSceneTransform?: (sceneId: string, transform: SceneTransform | undefined) => void;
+  onApplyTransformAll?: (transform: SceneTransform) => void;
   sceneBadges?: Record<string, BadgeConfig>;
   onSceneBadge?: (sceneId: string, badge: BadgeConfig | undefined) => void;
   copy: Record<string, SceneCopy>;
@@ -214,11 +223,15 @@ export async function downloadSingleScreenshot({
   locale,
   background,
   frameUrl,
+  sceneFrame,
   fontFamily,
   template,
   layout,
   screenOnly,
   fontSizeScale,
+  deviceScale,
+  deviceRotate,
+  sceneTransform,
   design,
 }: {
   sceneId: string;
@@ -228,11 +241,15 @@ export async function downloadSingleScreenshot({
   locale: string;
   background?: string;
   frameUrl?: string;
+  sceneFrame?: string;
   fontFamily?: string;
   template?: string | string[];
   layout?: string;
   screenOnly?: boolean;
   fontSizeScale?: number;
+  deviceScale?: number;
+  deviceRotate?: number;
+  sceneTransform?: SceneTransform;
   design?: Design;
 }): Promise<void> {
   const params = new URLSearchParams({
@@ -245,9 +262,12 @@ export async function downloadSingleScreenshot({
   if (slice !== undefined) params.set("slice", String(slice));
   if (background) params.set("background", background);
   const cleanFrame =
-    design?.frameVariant ||
-    (frameUrl ? frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "") : undefined);
+    (frameUrl ? frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "") : undefined) ||
+    design?.frameVariant;
   if (cleanFrame) params.set("frame", cleanFrame);
+  if (sceneFrame) {
+    params.set("sceneFrame", sceneFrame.replace(/^\/?frames\//, "").replace(/\.png$/, ""));
+  }
   if (design && fontFamily) {
     const font = fontKey(design, fontFamily);
     if (font) params.set("font", font);
@@ -259,6 +279,18 @@ export async function downloadSingleScreenshot({
   if (screenOnly) params.set("screenOnly", "true");
   if (fontSizeScale && fontSizeScale !== 1) {
     params.set("fontSizeScale", String(fontSizeScale));
+  }
+  if (deviceScale !== undefined && deviceScale !== 1) {
+    params.set("deviceScale", String(deviceScale));
+  }
+  if (deviceRotate !== undefined && deviceRotate !== 0) {
+    params.set("deviceRotate", String(deviceRotate));
+  }
+  if (sceneTransform?.scale !== undefined) {
+    params.set("sceneScale", String(sceneTransform.scale));
+  }
+  if (sceneTransform?.rotate !== undefined) {
+    params.set("sceneRotate", String(sceneTransform.rotate));
   }
 
   trackScreenshotGeneration("started", { device, scene_id: sceneId });
