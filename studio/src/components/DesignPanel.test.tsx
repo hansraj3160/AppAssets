@@ -99,4 +99,52 @@ describe("DesignPanel", () => {
     render(<DesignPanel {...props} />);
     expect(screen.queryByText("Base Layout")).not.toBeInTheDocument();
   });
+
+  it("exports and imports a portable .appassets-kit.json Brand Kit", async () => {
+    const user = userEvent.setup();
+    const onApplyBrandKit = vi.fn();
+    const onToast = vi.fn();
+    const props = createProps({ appName: "SavvyDivvy", onApplyBrandKit, onToast });
+    render(<DesignPanel {...props} />);
+
+    // Export Kit triggers download + toast
+    const createUrlSpy = vi.spyOn(window.URL, "createObjectURL").mockReturnValue("blob:kit");
+    const revokeUrlSpy = vi.spyOn(window.URL, "revokeObjectURL").mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await user.click(screen.getByTestId("brand-kit-export-btn"));
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(onToast).toHaveBeenCalledWith(expect.stringContaining(".appassets-kit.json"));
+
+    createUrlSpy.mockRestore();
+    revokeUrlSpy.mockRestore();
+    clickSpy.mockRestore();
+
+    // Import Kit parses JSON file and invokes onApplyBrandKit
+    const kitJson = JSON.stringify({
+      schemaVersion: 1,
+      name: "MyKit",
+      exportedAt: "2026-12-22T00:00:00.000Z",
+      theme: {
+        background: "#111827",
+        frame: "17-pro-3d-titanium",
+        fontFamily: "Plus Jakarta Sans",
+        layout: "editorial",
+      },
+    });
+    const file = new File([kitJson], "mykit.appassets-kit.json", { type: "application/json" });
+    const input = screen.getByTestId("brand-kit-file-input") as HTMLInputElement;
+    await user.upload(input, file);
+
+    expect(onApplyBrandKit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        schemaVersion: 1,
+        theme: expect.objectContaining({
+          background: "#111827",
+          frame: "17-pro-3d-titanium",
+          fontFamily: "Plus Jakarta Sans",
+        }),
+      }),
+    );
+  });
 });

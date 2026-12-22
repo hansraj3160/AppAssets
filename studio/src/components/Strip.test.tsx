@@ -385,4 +385,43 @@ describe("Strip", () => {
       ]),
     );
   });
+
+  it("enables 2D/3D frame mixing on Android and iPad via SceneFramePopover", async () => {
+    const user = userEvent.setup();
+    const onSceneFrame = vi.fn();
+    const androidSpec = {
+      ...createMockDeviceSpec(),
+      key: "pixel-10-pro",
+      platform: "android" as const,
+      frame: {
+        url: "frames/pixel-10-pro.webp",
+        geom: {
+          width: 1410,
+          height: 2968,
+          screen: { x: 59, y: 60, width: 1280, height: 2856 },
+          screenRadius: 178,
+        },
+      },
+    };
+    const props = createStripProps({
+      spec: androidSpec,
+      frameUrl: "frames/pixel-10-pro.webp",
+      sceneFrames: { home: "pixel-10-pro-3d" },
+      onSceneFrame,
+    });
+    const { container } = render(
+      <StudioActionsContext.Provider value={{ refresh: vi.fn(async () => {}), toast: vi.fn() }}>
+        <Strip {...props} />
+      </StudioActionsContext.Provider>,
+    );
+
+    // Slide 1 renders with 3D perspective warp
+    expect(container.querySelectorAll('[style*="matrix3d("]').length).toBe(1);
+
+    // Slide 2 still 2D -> switch to Pixel 3D Left
+    const frameButtons = screen.getAllByRole("button", { name: /^(2D|3D)$/ });
+    await user.click(frameButtons[1]!);
+    await user.click(screen.getByRole("button", { name: /Pixel 3D Left/i }));
+    expect(onSceneFrame).toHaveBeenCalledWith("stats", "pixel-10-pro-3d-left");
+  });
 });

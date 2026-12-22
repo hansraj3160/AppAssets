@@ -578,4 +578,109 @@ describe("modern background rendering system", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  test("renders 3D perspective frames on Android (pixel-10-pro-3d) and iPad (ipad-13-3d)", async () => {
+    const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+    const { renderScreenshots } = await import("./render.ts");
+
+    const root = await mkdtemp(join(tmpdir(), "appassets-android-ipad-3d-"));
+    const outDir = join(root, "out");
+    await mkdir(join(outDir, "raw", "pixel-10-pro"), { recursive: true });
+    await mkdir(join(outDir, "raw", "ipad-13"), { recursive: true });
+
+    try {
+      const mkShot = async (path: string, w: number, h: number) => {
+        const c = createCanvas(w, h);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#2563EB";
+        ctx.fillRect(0, 0, w, h);
+        await writeFile(path, c.toBuffer("image/png"));
+      };
+
+      const androidShot = join(outDir, "raw", "pixel-10-pro", "home.png");
+      await mkShot(androidShot, 600, 1340);
+      await writeFile(
+        join(outDir, "raw", "pixel-10-pro", "manifest.json"),
+        JSON.stringify({
+          device: "pixel-10-pro",
+          screenshots: [{ sceneId: "home", file: androidShot }],
+          preview: null,
+        }),
+      );
+
+      const ipadShot = join(outDir, "raw", "ipad-13", "home.png");
+      await mkShot(ipadShot, 1032, 1376);
+      await writeFile(
+        join(outDir, "raw", "ipad-13", "manifest.json"),
+        JSON.stringify({
+          device: "ipad-13",
+          screenshots: [{ sceneId: "home", file: ipadShot }],
+          preview: null,
+        }),
+      );
+
+      const cfg: any = {
+        root,
+        outDir,
+        configPath: join(root, "appassets.config.ts"),
+        flowsDir: join(root, "flows"),
+        appRoot: root,
+        appPath: root,
+        bundleId: "com.test.app",
+        appearance: "light",
+        devices: ["pixel-10-pro", "ipad-13"],
+        locales: ["en-US"],
+        frame: { variant: "17-pro-silver" },
+        store: {
+          name: "CrossPlatform3D",
+          subtitle: { "en-US": "Sub" },
+          developer: "Dev",
+          category: "Finance",
+          rating: 5,
+          ratingCount: "1K",
+          ageRating: "4+",
+          price: "Free",
+          description: { "en-US": "Desc" },
+        },
+        theme: {
+          background: "#0F172A",
+          headlineColor: "#FFFFFF",
+          subheadColor: "#94A3B8",
+          fontFamily: "system",
+          copyHeightRatio: 0.24,
+          deviceWidthRatio: 0.78,
+          layout: "classic",
+          screenOnly: false,
+        },
+        scenes: [
+          {
+            kind: "screenshot",
+            id: "home",
+            flow: "home",
+            headline: { "en-US": "Cross-Platform 3D" },
+          },
+        ],
+      };
+
+      const { applyDesign } = await import("./config.ts");
+      applyDesign(cfg, { sceneFrames: { home: "pixel-10-pro-3d" } });
+      const androidFiles = await renderScreenshots(cfg, "pixel-10-pro", "en-US");
+      expect(androidFiles).toHaveLength(1);
+      const aImg = await loadImage(androidFiles[0]!);
+      expect(aImg.width).toBe(1080);
+      expect(aImg.height).toBe(1920);
+
+      applyDesign(cfg, { sceneFrames: { home: "ipad-13-3d" } });
+      const ipadFiles = await renderScreenshots(cfg, "ipad-13", "en-US");
+      expect(ipadFiles).toHaveLength(1);
+      const iImg = await loadImage(ipadFiles[0]!);
+      expect(iImg.width).toBe(2064);
+      expect(iImg.height).toBe(2752);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

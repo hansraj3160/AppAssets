@@ -14,6 +14,7 @@ import {
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { CaptureManifest } from "./capture.ts";
 import {
+  ALL_FRAME_VARIANTS,
   type Decoration,
   deviceFrame,
   FRAME_VARIANTS,
@@ -81,8 +82,11 @@ export async function writeManifest(cfg: LoadedConfig): Promise<string> {
   // frames never waits on a server.
   const framesDir = join(webDir, "frames");
   await mkdir(framesDir, { recursive: true });
-  for (const variant of FRAME_VARIANTS) {
-    await copyFile(variantFramePath(variant), join(framesDir, `${variant}.png`));
+  for (const variant of ALL_FRAME_VARIANTS) {
+    const src = variantFramePath(variant);
+    if (existsSync(src)) {
+      await copyFile(src, join(framesDir, `${variant}${extname(src)}`));
+    }
   }
   const custom = "variant" in cfg.frame ? null : "frames/custom.png";
   if (custom) await copyFile(framePath(cfg), join(webDir, custom));
@@ -213,7 +217,7 @@ export async function writeManifest(cfg: LoadedConfig): Promise<string> {
       frameVariant: "variant" in cfg.frame ? cfg.frame.variant : null,
       frameVariants: [...FRAME_VARIANTS],
       frameGeometries: Object.fromEntries(
-        FRAME_VARIANTS.map((v) => [v, FRAME_GEOMETRIES[v]!]),
+        ALL_FRAME_VARIANTS.map((v) => [v, FRAME_GEOMETRIES[v]!]),
       ),
       customFrameUrl: custom,
       fonts,

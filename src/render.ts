@@ -132,7 +132,12 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
   const files = await Promise.all(
     jobs.map(async ({ scene, layout, secondScene, first }) => {
       console.log(`  frame ${scene.id}`);
-      const sceneVariant = scene.frame && spec.platform === "ios" ? scene.frame : undefined;
+      const platformAllowed = (v: string) => {
+        if (spec.platform === "android") return v.startsWith("pixel-10-pro");
+        if (spec.platform === "ipad") return v.startsWith("ipad-13");
+        return !v.startsWith("pixel-10-pro") && !v.startsWith("ipad-13");
+      };
+      const sceneVariant = scene.frame && platformAllowed(scene.frame) ? scene.frame : undefined;
       const sceneGeom = sceneVariant ? frameGeometryForVariant(sceneVariant) : defaultFrame.geom;
       const sceneImage = sceneVariant ? variantFramePath(sceneVariant) : defaultFrame.image;
       const bezel = screenOnly ? null : await loadBezel(sceneImage);

@@ -1,4 +1,5 @@
 import type { BacklightConfig, PatternType } from "../../../src/background";
+import { ANDROID_FRAME_VARIANTS, IPAD_FRAME_VARIANTS } from "../../../src/frame";
 import type {
   AppInfo,
   BundledFont,
@@ -130,7 +131,11 @@ export function initialSceneLayouts(
 
 export function initialSceneFrames(design: Design, saved: SavedDesign): Record<string, string> {
   const out: Record<string, string> = {};
-  const valid = new Set(design.frameVariants);
+  const valid = new Set([
+    ...design.frameVariants,
+    ...ANDROID_FRAME_VARIANTS,
+    ...IPAD_FRAME_VARIANTS,
+  ]);
   for (const scene of design.scenes) {
     const candidate = saved.sceneFrames?.[scene.id] ?? scene.frame;
     if (candidate && valid.has(candidate)) out[scene.id] = candidate;
@@ -145,7 +150,13 @@ export function initialSceneTransforms(
   const out: Record<string, SceneTransform> = {};
   for (const scene of design.scenes) {
     const tr = saved.sceneTransforms?.[scene.id] ?? scene.transform;
-    if (tr && (tr.scale !== undefined || tr.rotate !== undefined)) {
+    if (
+      tr &&
+      (tr.scale !== undefined ||
+        tr.rotate !== undefined ||
+        tr.offsetX !== undefined ||
+        tr.offsetY !== undefined)
+    ) {
       out[scene.id] = tr;
     }
   }

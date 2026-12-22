@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { BacklightConfig, PatternType } from "../../../src/background";
+import type { BrandKit } from "../lib/brandKit";
 import type { Platform } from "../lib/studioState";
 import { apiFetch } from "../lib/api";
 import { isRtlLocale, type StoreManifest } from "../manifest";
@@ -89,6 +90,7 @@ export function Sidebar({
   onCloseMobile,
   onRefresh,
   onToast,
+  onApplyBrandKit,
 }: {
   manifest: StoreManifest;
   platform: Platform;
@@ -133,6 +135,7 @@ export function Sidebar({
   onCloseMobile?: () => void;
   onRefresh?: () => Promise<void> | void;
   onToast?: (message: string) => void;
+  onApplyBrandKit?: (kit: BrandKit) => void;
 }) {
   const platformDevices = manifest.devices.filter((d) => d.platform === platform);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -363,6 +366,9 @@ export function Sidebar({
           onPatternColor={onPatternColor}
           onDeviceBacklight={onDeviceBacklight}
           onPanoramaMode={onPanoramaMode}
+          appName={manifest.app.name}
+          onApplyBrandKit={onApplyBrandKit}
+          onToast={onToast}
           sceneBadges={sceneBadges}
           onSceneBadge={onSceneBadge}
           sceneBackgrounds={sceneBackgrounds}

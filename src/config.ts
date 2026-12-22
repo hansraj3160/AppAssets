@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ANDROID_FRAME, FRAME, frameGeometryForVariant, IPAD_FRAME } from "./frame.ts";
+import {
+  ANDROID_FRAME,
+  ANDROID_FRAME_VARIANTS,
+  FRAME,
+  frameGeometryForVariant,
+  IPAD_FRAME,
+  IPAD_FRAME_VARIANTS,
+} from "./frame.ts";
 import {
   type FrameGeometry,
   isLayoutKey,
@@ -37,6 +44,14 @@ export const FRAME_VARIANTS = [
 ] as const;
 export type FrameVariant = (typeof FRAME_VARIANTS)[number];
 
+/** All bundled frame slugs across iOS, Android, and iPadOS (for per-scene overrides). */
+export const ALL_FRAME_VARIANTS = [
+  ...FRAME_VARIANTS,
+  ...ANDROID_FRAME_VARIANTS,
+  ...IPAD_FRAME_VARIANTS,
+] as const;
+export type AnyFrameVariant = (typeof ALL_FRAME_VARIANTS)[number];
+
 /** One still screenshot: a flow that navigates somewhere, plus the marketing copy around it. */
 export type ScreenshotScene = {
   kind: "screenshot";
@@ -50,8 +65,8 @@ export type ScreenshotScene = {
   background?: string;
   /** Overrides theme.layout for this scene; a key from src/layouts.ts. */
   layout?: LayoutKey;
-  /** Overrides cfg.frame for this iPhone scene; a bundled FrameVariant slug. */
-  frame?: FrameVariant;
+  /** Overrides cfg.frame for this scene; a bundled FrameVariant or device-specific 2D/3D slug. */
+  frame?: AnyFrameVariant;
   /** Per-scene device scale/rotation delta overriding layout defaults. */
   transform?: SceneTransform;
   /**
@@ -254,7 +269,7 @@ export type DesignOverrides = {
   /** Layout overrides per screenshot scene id. */
   sceneLayouts?: Record<string, LayoutKey>;
   /** Frame variant overrides per screenshot scene id (mix 2D and 3D mockups per slide). */
-  sceneFrames?: Record<string, FrameVariant | "">;
+  sceneFrames?: Record<string, AnyFrameVariant | "">;
   /** Global device size scale multiplier and rotation delta. */
   deviceScale?: number;
   deviceRotate?: number;
@@ -387,10 +402,12 @@ export function applyDesign(cfg: LoadedConfig, design: DesignOverrides): void {
         scene.frame = undefined;
         continue;
       }
-      const clean = String(raw).replace(/^\/?frames\//, "").replace(/\.png$/, "") as FrameVariant;
-      if (!FRAME_VARIANTS.includes(clean)) {
+      const clean = String(raw)
+        .replace(/^\/?frames\//, "")
+        .replace(/\.(png|webp)$/, "") as AnyFrameVariant;
+      if (!ALL_FRAME_VARIANTS.includes(clean)) {
         throw new Error(
-          `Unknown frame variant "${clean}". Available: ${FRAME_VARIANTS.join(", ")}`,
+          `Unknown frame variant "${clean}". Available: ${ALL_FRAME_VARIANTS.join(", ")}`,
         );
       }
       scene.frame = clean;
@@ -659,8 +676,11 @@ export function resolveCopyColors(
 
 const APPASSETS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Absolute path to a bundled bezel variant's PNG. */
-export function variantFramePath(variant: FrameVariant): string {
+/** Absolute path to a bundled bezel variant's image (PNG or WebP). */
+export function variantFramePath(variant: AnyFrameVariant | string): string {
+  if (variant === "pixel-10-pro") {
+    return resolve(APPASSETS_ROOT, "assets", ANDROID_FRAME.file);
+  }
   return resolve(APPASSETS_ROOT, "assets", `${variant}.png`);
 }
 

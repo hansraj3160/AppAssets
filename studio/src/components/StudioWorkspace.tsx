@@ -17,6 +17,7 @@ import {
 } from "../context/StudioContext";
 import { trackAppImported } from "../lib/analytics";
 import { apiFetch } from "../lib/api";
+import type { BrandKit } from "../lib/brandKit";
 import { shouldAutoStartTour, TOUR_STORAGE_KEY } from "../lib/onboardingTour";
 import {
   buildAppInfo,
@@ -386,6 +387,36 @@ export function StudioWorkspace({
         sceneTransforms: {},
       })),
     [set],
+  );
+
+  const applyBrandKit = useCallback(
+    (kit: BrandKit) =>
+      set("brandKit", (prev) => ({
+        ...prev,
+        background: kit.theme.background,
+        frame:
+          kit.theme.frame && manifest.design.frameVariants.includes(kit.theme.frame)
+            ? kit.theme.frame
+            : prev.frame,
+        fontFamily: kit.theme.fontFamily,
+        headlineColor: kit.theme.headlineColor ?? "",
+        subheadColor: kit.theme.subheadColor ?? "",
+        fontSizeScale: kit.theme.fontSizeScale ?? 1,
+        template: kit.theme.template !== undefined ? kit.theme.template : prev.template,
+        layout:
+          kit.theme.layout && manifest.design.layouts.some((l) => l.key === kit.theme.layout)
+            ? kit.theme.layout
+            : prev.layout,
+        screenOnly: kit.theme.screenOnly ?? prev.screenOnly,
+        backgroundPattern: kit.theme.backgroundPattern ?? "none",
+        patternOpacity: kit.theme.patternOpacity ?? 0.05,
+        patternColor: kit.theme.patternColor,
+        deviceBacklight: kit.theme.deviceBacklight ?? false,
+        panoramaMode: kit.theme.panoramaMode ?? false,
+        deviceScale: kit.theme.deviceScale ?? 1,
+        deviceRotate: kit.theme.deviceRotate ?? 0,
+      })),
+    [manifest.design.frameVariants, manifest.design.layouts, set],
   );
 
   const setSceneBadge = useCallback(
@@ -834,6 +865,7 @@ export function StudioWorkspace({
     onOpenLocaleManager: openLocaleManager,
     onRefresh,
     onToast: notifyToast,
+    onApplyBrandKit: applyBrandKit,
   };
 
   return (

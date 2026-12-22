@@ -1149,19 +1149,31 @@ export function buildScreenshotEntries({
     return used <= MAX_SCREENSHOTS;
   });
 
-  const defaultVariantSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
+  const defaultVariantSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.(png|webp)$/, "");
+  const isPlatformVariant = (slug: string | undefined) => {
+    if (!slug) return false;
+    if (spec.platform === "android") return slug.startsWith("pixel-10-pro");
+    if (spec.platform === "ipad") return slug.startsWith("ipad-13");
+    return !slug.startsWith("pixel-10-pro") && !slug.startsWith("ipad-13");
+  };
 
   const entries: ScreenshotEntry[] = [];
   let globalSliceIndex = 0;
   const totalSlices = shots.reduce((acc, { scene }) => acc + layoutOf(scene).layout.span, 0);
   for (const { scene, capture } of shots) {
-    const customSceneFrame = !spec.frame ? (sceneFrames[scene.id] ?? scene.frame) : undefined;
+    const candidateFrame = sceneFrames[scene.id] ?? scene.frame;
+    const customSceneFrame = isPlatformVariant(candidateFrame) ? candidateFrame : undefined;
     const sceneVariantSlug = customSceneFrame || defaultVariantSlug;
-    const deviceFrameUrl = spec.frame?.url ?? (customSceneFrame ? `frames/${customSceneFrame}.png` : frameUrl);
-    const geom =
-      spec.frame?.geom ??
-      design.frameGeometries?.[sceneVariantSlug] ??
-      frameGeometryForVariant(sceneVariantSlug);
+    const deviceFrameUrl = customSceneFrame
+      ? customSceneFrame === "pixel-10-pro"
+        ? "frames/pixel-10-pro.webp"
+        : `frames/${customSceneFrame}.png`
+      : (spec.frame?.url ?? frameUrl);
+    const geom = customSceneFrame
+      ? (design.frameGeometries?.[customSceneFrame] ?? frameGeometryForVariant(customSceneFrame))
+      : (spec.frame?.geom ??
+        design.frameGeometries?.[sceneVariantSlug] ??
+        frameGeometryForVariant(sceneVariantSlug));
 
     const { layout: layoutSpec, secondScene } = layoutOf(scene);
     const second = secondScene

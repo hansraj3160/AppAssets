@@ -2,6 +2,7 @@ import { Check, Tag, Trash2, X } from "lucide-react";
 import { Reorder } from "motion/react";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { frameVariantsForPlatform } from "../../../src/frame";
 import { isTemplateKey, type LayoutKey, resolveScenes } from "../../../src/layouts";
 import { useStudioActions } from "../context/StudioContext";
 import { trackAppImported, trackAssetDownloaded, trackExport } from "../lib/analytics";
@@ -738,6 +739,11 @@ export const Strip = memo(function Strip({
 
   const handleImportClick = useCallback(() => importInputRef.current?.click(), []);
 
+  const platformFrameVariants = useMemo(
+    () => frameVariantsForPlatform(tileSpec.platform, design.frameVariants),
+    [design.frameVariants, tileSpec.platform],
+  );
+
   if (entries.length === 0) return null;
 
   const visibleIds = cells.flatMap((c) => (c.sceneId ? [c.sceneId] : []));
@@ -748,15 +754,23 @@ export const Strip = memo(function Strip({
     onReorder(scenes.map((s) => (visibleIds.includes(s.id) ? queue.shift()! : s.id)));
   };
 
+  const globalPlatformFrameSlug =
+    tileSpec.platform === "android"
+      ? "pixel-10-pro"
+      : tileSpec.platform === "ipad"
+        ? "ipad-13"
+        : frameUrl.replace(/^\/?frames\//, "").replace(/\.(png|webp)$/, "");
+
   const tileAt = (i: number) => {
     const entry = entries[i];
     const isDownloading = downloadingKey === entry.key;
     const isSelected = selectedKeys.has(entry.key);
     const targetId = entry.targetSceneId ?? entry.sceneId;
     const customBg = targetId ? sceneBackgrounds[targetId] : undefined;
-    const globalFrameSlug = frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "");
-    const customFrameSlug = targetId ? sceneFrames[targetId] : undefined;
-    const canOverrideFrame = !tileSpec.frame && !screenOnly && design.frameVariants.length > 1;
+    const rawCustomFrame = targetId ? sceneFrames[targetId] : undefined;
+    const customFrameSlug =
+      rawCustomFrame && platformFrameVariants.includes(rawCustomFrame) ? rawCustomFrame : undefined;
+    const canOverrideFrame = !screenOnly && platformFrameVariants.length > 1;
 
     const currentBadge =
       entry.slice !== undefined && entry.slice > 0
@@ -807,8 +821,8 @@ export const Strip = memo(function Strip({
               {canOverrideFrame && onSceneFrame ? (
                 <SceneFramePopover
                   value={customFrameSlug}
-                  globalFrame={globalFrameSlug}
-                  frameVariants={design.frameVariants}
+                  globalFrame={globalPlatformFrameSlug}
+                  frameVariants={platformFrameVariants}
                   onChange={(f) => onSceneFrame(targetId, f)}
                   side="bottom"
                   align="end"
@@ -1042,12 +1056,13 @@ export const Strip = memo(function Strip({
               onSceneBackground(entries[open].targetSceneId!, bg);
             }
           }}
-          globalFrame={frameUrl.replace(/^\/?frames\//, "").replace(/\.png$/, "")}
-          sceneFrame={
-            entries[open].targetSceneId ? sceneFrames[entries[open].targetSceneId!] : undefined
-          }
-          frameVariants={design.frameVariants}
-          canOverrideFrame={!tileSpec.frame && !screenOnly && design.frameVariants.length > 1}
+          globalFrame={globalPlatformFrameSlug}
+          sceneFrame={(() => {
+            const f = entries[open].targetSceneId ? sceneFrames[entries[open].targetSceneId!] : undefined;
+            return f && platformFrameVariants.includes(f) ? f : undefined;
+          })()}
+          frameVariants={platformFrameVariants}
+          canOverrideFrame={!screenOnly && platformFrameVariants.length > 1}
           onSceneFrame={(f) => {
             if (entries[open]?.targetSceneId && onSceneFrame) {
               onSceneFrame(entries[open].targetSceneId!, f);

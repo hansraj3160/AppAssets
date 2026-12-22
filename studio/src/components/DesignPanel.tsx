@@ -1,6 +1,7 @@
-import { LayoutTemplate, Sparkles } from "lucide-react";
-import { memo, useCallback } from "react";
+import { Download, LayoutTemplate, Sparkles, Upload } from "lucide-react";
+import { memo, useCallback, useRef } from "react";
 import type { BacklightConfig, PatternType } from "../../../src/background";
+import { type BrandKit, downloadBrandKitFile, parseBrandKit, serializeBrandKit } from "../lib/brandKit";
 import { CUSTOM_TEMPLATE } from "../lib/studioState";
 import type { Design } from "../manifest";
 import type { BadgeData } from "./BadgePickerPopover";
@@ -34,6 +35,9 @@ export interface DesignPanelProps {
   panoramaMode?: boolean;
   sceneBadges?: Record<string, BadgeData>;
   sceneBackgrounds?: Record<string, string>;
+  appName?: string;
+  onApplyBrandKit?: (kit: BrandKit) => void;
+  onToast?: (msg: string) => void;
   onBackground: (v: string) => void;
   onFrame: (v: string) => void;
   onFontFamily: (v: string) => void;
@@ -91,7 +95,110 @@ export const DesignPanel = memo(function DesignPanel({
   onSceneBadge,
   sceneBackgrounds,
   onSceneBackground,
+  appName,
+  onApplyBrandKit,
+  onToast,
 }: DesignPanelProps) {
+  const kitInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportBrandKit = useCallback(() => {
+    const kit = serializeBrandKit(
+      {
+        background,
+        frame,
+        fontFamily,
+        headlineColor,
+        subheadColor,
+        fontSizeScale,
+        template: template === CUSTOM_TEMPLATE ? undefined : template,
+        layout,
+        screenOnly,
+        backgroundPattern,
+        patternOpacity,
+        patternColor,
+        deviceBacklight,
+        panoramaMode,
+      },
+      appName,
+    );
+    downloadBrandKitFile(kit, appName);
+    onToast?.("Exported .appassets-kit.json Brand Kit");
+  }, [
+    appName,
+    background,
+    backgroundPattern,
+    deviceBacklight,
+    fontFamily,
+    fontSizeScale,
+    frame,
+    headlineColor,
+    layout,
+    onToast,
+    panoramaMode,
+    patternColor,
+    patternOpacity,
+    screenOnly,
+    subheadColor,
+    template,
+  ]);
+
+  const handleImportBrandKit = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        const kit = parseBrandKit(text);
+        if (onApplyBrandKit) {
+          onApplyBrandKit(kit);
+        } else {
+          onBackground(kit.theme.background);
+          if (kit.theme.frame) onFrame(kit.theme.frame);
+          onFontFamily(kit.theme.fontFamily);
+          if (kit.theme.headlineColor !== undefined) onHeadlineColor(kit.theme.headlineColor);
+          if (kit.theme.subheadColor !== undefined) onSubheadColor(kit.theme.subheadColor);
+          if (kit.theme.fontSizeScale !== undefined) onFontSizeScale(kit.theme.fontSizeScale);
+          if (kit.theme.layout) onLayout(kit.theme.layout);
+          if (kit.theme.template !== undefined) onTemplate(kit.theme.template);
+          if (kit.theme.screenOnly !== undefined) onScreenOnly(kit.theme.screenOnly);
+          if (kit.theme.backgroundPattern && onBackgroundPattern) {
+            onBackgroundPattern(kit.theme.backgroundPattern);
+          }
+          if (kit.theme.patternOpacity !== undefined && onPatternOpacity) {
+            onPatternOpacity(kit.theme.patternOpacity);
+          }
+          if (kit.theme.patternColor !== undefined && onPatternColor) {
+            onPatternColor(kit.theme.patternColor);
+          }
+          if (kit.theme.deviceBacklight !== undefined && onDeviceBacklight) {
+            onDeviceBacklight(kit.theme.deviceBacklight);
+          }
+          if (kit.theme.panoramaMode !== undefined && onPanoramaMode) {
+            onPanoramaMode(kit.theme.panoramaMode);
+          }
+        }
+        onToast?.("Imported Brand Kit preset");
+      } catch (err) {
+        onToast?.(err instanceof Error ? err.message : "Failed to import Brand Kit");
+      }
+    },
+    [
+      onApplyBrandKit,
+      onBackground,
+      onBackgroundPattern,
+      onDeviceBacklight,
+      onFontFamily,
+      onFontSizeScale,
+      onFrame,
+      onHeadlineColor,
+      onLayout,
+      onPanoramaMode,
+      onPatternColor,
+      onPatternOpacity,
+      onScreenOnly,
+      onSubheadColor,
+      onTemplate,
+      onToast,
+    ],
+  );
   const handleApplyPreset = useCallback(
     (preset: (typeof THEME_PRESETS)[number]) => {
       onBackground(preset.background);
@@ -175,6 +282,40 @@ export const DesignPanel = memo(function DesignPanel({
           currentSubheadColor={subheadColor}
           onApplyPreset={handleApplyPreset}
         />
+        <div className="mt-2.5 flex items-center gap-1.5 border-t border-border/50 pt-2.5">
+          <input
+            ref={kitInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            data-testid="brand-kit-file-input"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleImportBrandKit(file);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            data-testid="brand-kit-export-btn"
+            onClick={handleExportBrandKit}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background/70 px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+            title="Export reusable .appassets-kit.json preset"
+          >
+            <Download className="size-3" />
+            <span>Export Kit</span>
+          </button>
+          <button
+            type="button"
+            data-testid="brand-kit-import-btn"
+            onClick={() => kitInputRef.current?.click()}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background/70 px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+            title="Import a saved .appassets-kit.json preset"
+          >
+            <Upload className="size-3" />
+            <span>Import Kit</span>
+          </button>
+        </div>
       </SidebarSection>
 
       <BackgroundSection

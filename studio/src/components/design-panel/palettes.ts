@@ -151,6 +151,40 @@ export const FRAME_META: Record<
     badge: "3D",
     group: "3d",
   },
+  "pixel-10-pro": {
+    label: "Pixel 10 Pro",
+    tint: "#2B303A",
+    group: "2d",
+  },
+  "pixel-10-pro-3d": {
+    label: "Pixel 3D Right",
+    tint: "linear-gradient(135deg, #7C8492 0%, #2B303A 65%, #16191F 100%)",
+    badge: "3D",
+    group: "3d",
+  },
+  "pixel-10-pro-3d-left": {
+    label: "Pixel 3D Left",
+    tint: "linear-gradient(225deg, #7C8492 0%, #2B303A 65%, #16191F 100%)",
+    badge: "3D",
+    group: "3d",
+  },
+  "ipad-13": {
+    label: "iPad Pro 13\"",
+    tint: "#1F242D",
+    group: "2d",
+  },
+  "ipad-13-3d": {
+    label: "iPad 3D Right",
+    tint: "linear-gradient(135deg, #717987 0%, #1F242D 65%, #11141A 100%)",
+    badge: "3D",
+    group: "3d",
+  },
+  "ipad-13-3d-left": {
+    label: "iPad 3D Left",
+    tint: "linear-gradient(225deg, #717987 0%, #1F242D 65%, #11141A 100%)",
+    badge: "3D",
+    group: "3d",
+  },
 };
 
 /** The studio's "System" font choice; mirrors SYSTEM_FONT in src/fonts.ts. */
