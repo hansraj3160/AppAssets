@@ -158,7 +158,10 @@ export function fileIn(root: string, urlPath: string): string | null {
   return existsSync(file) && statSync(file).isFile() ? file : null;
 }
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const _here = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = existsSync(resolve(_here, "..", "package.json"))
+  ? resolve(_here, "..")
+  : resolve(_here, "..", "..");
 
 /** The studio bundle Vite emits; shipped in the npm package. */
 export const STUDIO_DIST = resolve(REPO_ROOT, "studio", "dist");
