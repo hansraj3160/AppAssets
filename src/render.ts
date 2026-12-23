@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { deflateSync } from "node:zlib";
 import {
   type Canvas,
   type CanvasGradient,
@@ -41,7 +42,7 @@ import {
 import { pngInfo } from "./image.ts";
 import { BADGE, type Composition, compose, SCREEN_SHADOW, TYPE } from "./layouts.ts";
 import { invert3x3, type Quad2D, quadBounds, solveHomography } from "./perspective.ts";
-import { DEVICES, type DeviceKey, PREVIEW, SCREENSHOT_PIXEL_FORMAT } from "./specs.ts";
+import { DEVICES, type DeviceKey, PREVIEW } from "./specs.ts";
 
 async function readManifest(cfg: LoadedConfig, deviceKey: DeviceKey): Promise<CaptureManifest> {
   const file = join(cfg.outDir, "raw", deviceKey, "manifest.json");
@@ -265,11 +266,82 @@ export async function renderScreenshots(cfg: LoadedConfig, deviceKey: DeviceKey,
   return files.flat();
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC32_TABLE[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Uint8Array): Buffer {
+  const chunk = Buffer.allocUnsafe(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  chunk.write(type, 4, 4, "ascii");
+  chunk.set(data, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, 8 + data.length)), 8 + data.length);
+  return chunk;
+}
+
 /**
- * Writes the canvas as an opaque PNG. App Store rejects screenshots carrying
- * an alpha channel, and the canvas always encodes RGBA, so ffmpeg strips it
- * on the way out. A transparent background keeps the alpha channel: those
- * files are for compositing elsewhere, not for upload.
+ * Encodes a Canvas as an 8-bit RGB24 PNG (colorType 2, no alpha channel)
+ * in-process so App Store exports never require an external ffmpeg binary.
+ */
+function encodeRgb24Png(canvas: Canvas): Buffer {
+  const { width, height } = canvas;
+  const rgba = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+  const stride = width * 3 + 1;
+  const raw = Buffer.allocUnsafe(height * stride);
+
+  for (let y = 0; y < height; y++) {
+    const rowOut = y * stride;
+    raw[rowOut] = 0; // filter type: None
+    let src = y * width * 4;
+    let dst = rowOut + 1;
+    for (let x = 0; x < width; x++) {
+      raw[dst++] = rgba[src++]!;
+      raw[dst++] = rgba[src++]!;
+      raw[dst++] = rgba[src++]!;
+      src++; // skip alpha
+    }
+  }
+
+  const ihdr = Buffer.allocUnsafe(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // color type: RGB
+  ihdr[10] = 0; // compression
+  ihdr[11] = 0; // filter
+  ihdr[12] = 0; // interlace
+
+  const idat = deflateSync(raw);
+  return Buffer.concat([
+    PNG_SIGNATURE,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", idat),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/**
+ * Writes the canvas as an opaque RGB24 PNG. App Store rejects screenshots
+ * carrying an alpha channel, and canvas.encode("png") always emits RGBA, so
+ * opaque exports strip alpha on the way out. A transparent background keeps
+ * the alpha channel for compositing elsewhere.
  */
 async function writePng(
   canvas: Canvas,
@@ -282,19 +354,7 @@ async function writePng(
     await writeFile(final, await canvas.encode("png"));
     return final;
   }
-  const raw = join(outDir, `.${name}.rgba.png`);
-  await writeFile(raw, await canvas.encode("png"));
-  await execOrThrow("ffmpeg", [
-    "-y",
-    "-loglevel",
-    "error",
-    "-i",
-    raw,
-    "-pix_fmt",
-    SCREENSHOT_PIXEL_FORMAT,
-    final,
-  ]);
-  await rm(raw, { force: true });
+  await writeFile(final, encodeRgb24Png(canvas));
   return final;
 }
 
