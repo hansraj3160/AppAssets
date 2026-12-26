@@ -4,21 +4,20 @@ import {
   Code2,
   Heart,
   Mail,
-  MoonIcon,
   ShieldCheck,
   Sparkles,
-  SunIcon,
   Zap,
 } from "lucide-react";
-import { isModifiedEvent } from "@/lib/utils";
+import { PublicFooter } from "./PublicFooter";
+import { PublicHeader } from "./PublicHeader";
+import type { NavigableScreen } from "./PublicRoutes";
 import { Button } from "./ui/button";
-
-const appLogo = "/favicon.svg";
 
 interface AboutUsProps {
   onNavigateHome: () => void;
   onNavigateContact?: () => void;
   onNavigateGuidelines?: () => void;
+  onNavigate?: (view: NavigableScreen) => void;
   onStartDesigning: () => void;
   dark: boolean;
   onToggleDark: () => void;
@@ -28,72 +27,22 @@ export function AboutUs({
   onNavigateHome,
   onNavigateContact,
   onNavigateGuidelines,
+  onNavigate,
   onStartDesigning,
   dark,
   onToggleDark,
 }: AboutUsProps) {
+  const navigate = onNavigate ?? ((v: NavigableScreen) => (v === "landing" ? onNavigateHome() : onStartDesigning()));
   return (
     <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col font-sans transition-colors selection:bg-[#FF6B00]/20 selection:text-[#FF6B00]">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-black/85 backdrop-blur-md px-6 py-3 transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!isModifiedEvent(e)) {
-                e.preventDefault();
-                onNavigateHome();
-              }
-            }}
-            className="flex items-center gap-2.5 cursor-pointer group text-left border-none bg-transparent p-0"
-            aria-label="AppAssets Studio Home"
-          >
-            <img
-              src={appLogo}
-              alt="AppAssets Logo"
-              className="size-8 rounded-lg shadow-xs group-hover:scale-105 transition-transform object-cover"
-            />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
-                  App<span className="text-[#FF6B00]">Assets</span>
-                </span>
-                <span className="text-[10px] font-semibold bg-[#FF6B00]/10 dark:bg-[#FF6B00]/15 text-[#FF6B00] dark:text-[#FF8A00] px-1.5 py-0.5 rounded-md border border-[#FF6B00]/20">
-                  Studio
-                </span>
-              </div>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
-                About Us & Editorial Mission
-              </span>
-            </div>
-          </a>
-
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onToggleDark}
-              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-              className="size-9 rounded-xl border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer transition-colors"
-            >
-              {dark ? (
-                <SunIcon className="size-4 text-amber-400" />
-              ) : (
-                <MoonIcon className="size-4 text-zinc-600" />
-              )}
-            </Button>
-
-            <Button
-              type="button"
-              onClick={onStartDesigning}
-              className="bg-[#FF6B00] hover:bg-[#FF8A00] text-white font-semibold text-xs h-9 px-4 rounded-xl shadow-xs cursor-pointer transition-all"
-            >
-              Open Studio
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader
+        subtitle="About Us & Editorial Mission"
+        activeScreen="about"
+        dark={dark}
+        onToggleDark={onToggleDark}
+        onNavigate={navigate}
+        onStartDesigning={onStartDesigning}
+      />
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-12 w-full">
@@ -272,13 +221,7 @@ export function AboutUs({
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-950 py-8 px-6 mt-auto text-xs text-zinc-500 text-center">
-        <p>
-          © {new Date().getFullYear()} AppAssets Studio. Created by Hans Raj
-          (hans.raj.skipq@gmail.com). All rights reserved.
-        </p>
-      </footer>
+      <PublicFooter onNavigate={navigate} onStartDesigning={onStartDesigning} />
     </div>
   );
 }

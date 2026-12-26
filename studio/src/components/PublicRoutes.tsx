@@ -6,6 +6,9 @@ import type { ShowcaseCategory } from "../lib/showcaseCategories";
 import type { Screen } from "../lib/studioState";
 import { isModifiedEvent } from "../lib/utils";
 
+import { CookieConsent } from "./CookieConsent";
+import { PublicHeader } from "./PublicHeader";
+
 const LandingPage = lazy(() =>
   import("./LandingPage").then((m) => ({ default: m.LandingPage })),
 );
@@ -62,29 +65,12 @@ export const PublicRoutes = memo(function PublicRoutes({
   if (screen === "not-found") {
     return (
       <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col font-sans selection:bg-[#FF6B00]/20 selection:text-[#FF6B00]">
-        <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-black/85 backdrop-blur-md px-6 py-3">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <a
-              href="/"
-              onClick={(e) => {
-                if (!isModifiedEvent(e)) {
-                  e.preventDefault();
-                  onNavigate("landing");
-                }
-              }}
-              className="flex items-center gap-2.5 group cursor-pointer"
-            >
-              <img
-                src="/favicon.svg"
-                alt="AppAssets Logo"
-                className="size-8 rounded-lg object-cover"
-              />
-              <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
-                App<span className="text-[#FF6B00]">Assets</span> Studio
-              </span>
-            </a>
-          </div>
-        </header>
+        <PublicHeader
+          dark={dark}
+          onToggleDark={onToggleDark}
+          onNavigate={onNavigate}
+          onStartDesigning={() => onStartDesigning()}
+        />
         <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
           <div className="max-w-md mx-auto space-y-4">
             <div className="inline-flex items-center justify-center size-16 rounded-2xl bg-[#FF6B00]/10 text-[#FF6B00] text-2xl font-bold">
@@ -147,6 +133,7 @@ export const PublicRoutes = memo(function PublicRoutes({
         <PrivacyPolicy
           onNavigateHome={() => onNavigate("landing")}
           onNavigateTerms={() => onNavigate("terms")}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -155,6 +142,7 @@ export const PublicRoutes = memo(function PublicRoutes({
         <TermsAndConditions
           onNavigateHome={() => onNavigate("landing")}
           onNavigatePrivacy={() => onNavigate("privacy")}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -164,6 +152,7 @@ export const PublicRoutes = memo(function PublicRoutes({
           onNavigateHome={() => onNavigate("landing")}
           onNavigateContact={() => onNavigate("contact")}
           onNavigateGuidelines={() => onNavigate("guidelines")}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -172,6 +161,7 @@ export const PublicRoutes = memo(function PublicRoutes({
         <ContactUs
           onNavigateHome={() => onNavigate("landing")}
           onNavigateAbout={() => onNavigate("about")}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -182,6 +172,7 @@ export const PublicRoutes = memo(function PublicRoutes({
           onNavigateAbout={() => onNavigate("about")}
           onNavigateGuidelines={() => onNavigate("guidelines")}
           onNavigateGuide={(slug) => onNavigate("guide", slug)}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -193,6 +184,7 @@ export const PublicRoutes = memo(function PublicRoutes({
           onNavigateGuides={() => onNavigate("guides")}
           onNavigateGuidelines={() => onNavigate("guidelines")}
           onNavigateGuide={(slug) => onNavigate("guide", slug)}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
@@ -201,11 +193,13 @@ export const PublicRoutes = memo(function PublicRoutes({
         <Guidelines
           onNavigateHome={() => onNavigate("landing")}
           onNavigateContact={() => onNavigate("contact")}
+          onNavigate={onNavigate}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}
         />
       )}
+      <CookieConsent onOpenPrivacy={() => onNavigate("privacy")} />
     </Suspense>
   );
 });

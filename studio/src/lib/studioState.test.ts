@@ -71,6 +71,8 @@ test("resolveScreenFromParts resolves pathnames, query views, hashes, and 404", 
   assert.equal(resolveScreenFromParts("/guidelines"), "guidelines");
   assert.equal(resolveScreenFromParts("/guides"), "guides");
   assert.equal(resolveScreenFromParts("/guides/app-store-screenshot-sizes"), "guide");
+  assert.equal(resolveScreenFromParts("/guides/play-store-screenshot-sizes"), "guide");
+  assert.equal(resolveScreenFromParts("/guides/ipad-screenshot-sizes"), "guide");
   assert.equal(resolveScreenFromParts("/guides/unknown-article"), "not-found");
   assert.equal(resolveScreenFromParts("/", "?view=studio"), "studio");
   assert.equal(resolveScreenFromParts("/", "", "#guidelines"), "guidelines");

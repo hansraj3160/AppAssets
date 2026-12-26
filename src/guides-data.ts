@@ -1,9 +1,16 @@
+import { EXTRA_GUIDE_ARTICLES } from "./guides-extra.ts";
+
 export type GuideSlug =
   | "app-store-screenshot-sizes"
   | "google-play-feature-graphic"
   | "app-icon-sizes"
   | "screenshot-rejection-reasons"
-  | "flutter-app-screenshots-free";
+  | "flutter-app-screenshots-free"
+  | "play-store-screenshot-sizes"
+  | "app-store-preview-video"
+  | "localize-app-screenshots"
+  | "aso-screenshot-tips"
+  | "ipad-screenshot-sizes";
 
 export interface GuideTable {
   caption?: string;
@@ -63,56 +70,56 @@ export const ROUTE_SEO_META: Record<string, RouteSeoMeta> = {
     path: "/",
     title: "AppAssets Studio — App Store & Google Play Screenshot Automation",
     description:
-      "Free in-browser tool to create App Store and Google Play screenshots, framed 2D and 3D device mockups, 1024x500 feature graphics, and app icon sets with zero uploads.",
+      "Free in-browser tool to create App Store & Google Play screenshots, framed 2D/3D mockups, 1024x500 feature graphics, and app icons with zero uploads.",
     ogType: "website",
   },
   "/studio": {
     path: "/studio",
     title: "Screenshot Studio — Create App Store & Play Store Screenshots Free",
     description:
-      "Design App Store and Google Play screenshots directly in your browser. Frame iOS, iPad, and Android captures, customize headlines, run 11 store checks, and export a ready ZIP.",
+      "Design App Store & Google Play screenshots in your browser. Frame iOS, iPad, and Android captures, customize headlines, audit 11 rules, and export ZIP.",
     ogType: "website",
   },
   "/about": {
     path: "/about",
     title: "About AppAssets Studio — Free App Screenshot Tool by Hans Raj",
     description:
-      "Learn why Hans Raj built AppAssets Studio, how local browser rendering protects your unreleased app captures, and how indie developers ship store-ready assets faster.",
+      "Learn why Hans Raj built AppAssets Studio, how local browser rendering protects your unreleased app captures, and how developers ship store assets fast.",
     ogType: "website",
   },
   "/privacy": {
     path: "/privacy",
     title: "Privacy Policy — AppAssets Studio",
     description:
-      "Read the AppAssets Studio privacy policy covering in-browser image processing, local session storage, Google Analytics, and Google AdSense cookie disclosures.",
+      "Read the AppAssets Studio privacy policy covering in-browser image processing, local session storage, Google Analytics, and AdSense cookie disclosures.",
     ogType: "website",
   },
   "/terms": {
     path: "/terms",
     title: "Terms & Conditions — AppAssets Studio",
     description:
-      "Review the terms and conditions for using AppAssets Studio, including asset ownership, store compliance responsibility, and acceptable use.",
+      "Review the terms and conditions for using AppAssets Studio, including exported asset ownership, store compliance responsibility, and acceptable use.",
     ogType: "website",
   },
   "/contact": {
     path: "/contact",
     title: "Contact Us — AppAssets Studio",
     description:
-      "Get in touch with the AppAssets Studio team for bug reports, device frame requests, App Store or Google Play formatting questions, and partnerships.",
+      "Contact the AppAssets Studio team for bug reports, device frame requests, App Store or Google Play formatting help, and developer feedback or support.",
     ogType: "website",
   },
   "/guidelines": {
     path: "/guidelines",
     title: "App Store & Google Play Screenshot Guidelines — Sizes & Rules",
     description:
-      "Quick reference for Apple App Store and Google Play Console screenshot dimensions, pixel formats, alpha channel restrictions, feature graphic rules, and pre-flight checks.",
+      "Quick reference for Apple App Store and Google Play Console screenshot dimensions, 24-bit PNG rules, feature graphic specs, and 11 pre-flight checks.",
     ogType: "article",
   },
   "/guides": {
     path: "/guides",
     title: "Developer Guides — App Store & Google Play Asset Specifications | AppAssets Studio Guides",
     description:
-      "Practical, developer-tested guides on App Store screenshot sizes, Google Play 1024x500 feature graphics, iOS and Android icon sets, avoiding store rejections, and Flutter capture workflows.",
+      "Developer guides on App Store & Play Store screenshot sizes, 1024x500 feature graphics, iOS/Android icons, localization, ASO tips, and Flutter setup.",
     ogType: "website",
   },
   "/404": {
@@ -123,7 +130,7 @@ export const ROUTE_SEO_META: Record<string, RouteSeoMeta> = {
   },
 };
 
-export const GUIDE_ARTICLES: GuideArticleData[] = [
+const BASE_GUIDE_ARTICLES: GuideArticleData[] = [
   {
     slug: "app-store-screenshot-sizes",
     path: "/guides/app-store-screenshot-sizes",
@@ -696,6 +703,11 @@ export const GUIDE_ARTICLES: GuideArticleData[] = [
       },
     ],
   },
+];
+
+export const GUIDE_ARTICLES: GuideArticleData[] = [
+  ...BASE_GUIDE_ARTICLES,
+  ...EXTRA_GUIDE_ARTICLES,
 ];
 
 export const GUIDE_MAP: Record<GuideSlug, GuideArticleData> = Object.fromEntries(

@@ -2,6 +2,7 @@ import { Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { hasCookieConsent } from "@/lib/consent";
 
 export interface AdBannerProps {
   slot?: string;
@@ -25,7 +26,14 @@ export function AdBanner({
   const { isPro, user, openAuthModal, openUpgradeModal } = useAuth();
   const [adDismissed, setAdDismissed] = useState(false);
   const [isAdBlockActive, setIsAdBlockActive] = useState(false);
+  const [consentGranted, setConsentGranted] = useState(() => hasCookieConsent());
   const adRef = useRef<HTMLModElement | null>(null);
+
+  useEffect(() => {
+    const onConsent = () => setConsentGranted(hasCookieConsent());
+    window.addEventListener("appassets:cookie-consent", onConsent);
+    return () => window.removeEventListener("appassets:cookie-consent", onConsent);
+  }, []);
 
   // Read AdSense Client and Slot IDs from Vite env variables, defaulting to AppAssets publisher ID
   const clientId = import.meta.env.VITE_ADSENSE_CLIENT_ID || "ca-pub-9354906754361033";
@@ -49,9 +57,10 @@ export function AdBanner({
   const isFullyConfiguredAdSlot = isConfiguredAdSense && hasValidSlot;
   const isPushedRef = useRef(false);
 
-  // Load Google AdSense script lazily on browser idle only when valid credentials and slot exist and user is not Pro/dismissed
+  // Load Google AdSense script lazily on browser idle only when consent, valid credentials, and slot exist
   useEffect(() => {
-    if (isPro || adDismissed || !isFullyConfiguredAdSlot || isPushedRef.current) return;
+    if (isPro || adDismissed || !consentGranted || !isFullyConfiguredAdSlot || isPushedRef.current)
+      return;
 
     let cancelled = false;
     const loadAndPushAd = () => {
@@ -92,7 +101,7 @@ export function AdBanner({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isFullyConfiguredAdSlot, isPro, adDismissed]);
+  }, [isFullyConfiguredAdSlot, isPro, adDismissed, consentGranted]);
 
   const handleGoPro = () => {
     if (!user) {

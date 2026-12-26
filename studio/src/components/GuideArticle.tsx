@@ -1,19 +1,16 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
-  MoonIcon,
   Sparkles,
-  SunIcon,
   User,
 } from "lucide-react";
 import { isModifiedEvent } from "@/lib/utils";
 import { getGuideBySlug, GUIDE_MAP, type GuideSlug } from "../../../src/guides-data";
-import { Button } from "./ui/button";
-
-const appLogo = "/favicon.svg";
+import { PublicFooter } from "./PublicFooter";
+import { PublicHeader } from "./PublicHeader";
+import type { NavigableScreen } from "./PublicRoutes";
 
 interface GuideArticleProps {
   slug: GuideSlug;
@@ -21,6 +18,7 @@ interface GuideArticleProps {
   onNavigateGuides: () => void;
   onNavigateGuidelines: () => void;
   onNavigateGuide: (slug: GuideSlug) => void;
+  onNavigate?: (view: NavigableScreen) => void;
   onStartDesigning: () => void;
   dark: boolean;
   onToggleDark: () => void;
@@ -32,6 +30,7 @@ export function GuideArticle({
   onNavigateGuides,
   onNavigateGuidelines,
   onNavigateGuide,
+  onNavigate,
   onStartDesigning,
   dark,
   onToggleDark,
@@ -39,83 +38,19 @@ export function GuideArticle({
   const article = getGuideBySlug(slug);
   if (!article) return null;
 
+  const navigate = onNavigate ?? ((v: NavigableScreen) => (v === "landing" ? onNavigateHome() : onStartDesigning()));
   const related = article.relatedSlugs.map((s) => GUIDE_MAP[s]).filter(Boolean);
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col font-sans transition-colors selection:bg-[#FF6B00]/20 selection:text-[#FF6B00]">
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-black/85 backdrop-blur-md px-6 py-3 transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!isModifiedEvent(e)) {
-                e.preventDefault();
-                onNavigateHome();
-              }
-            }}
-            className="flex items-center gap-2.5 cursor-pointer group text-left border-none bg-transparent p-0"
-            aria-label="AppAssets Studio Home"
-          >
-            <img
-              src={appLogo}
-              alt="AppAssets Logo"
-              className="size-8 rounded-lg shadow-xs group-hover:scale-105 transition-transform object-cover"
-            />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
-                  App<span className="text-[#FF6B00]">Assets</span>
-                </span>
-                <span className="text-[10px] font-semibold bg-[#FF6B00]/10 dark:bg-[#FF6B00]/15 text-[#FF6B00] dark:text-[#FF8A00] px-1.5 py-0.5 rounded-md border border-[#FF6B00]/20">
-                  Studio
-                </span>
-              </div>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
-                {article.category}
-              </span>
-            </div>
-          </a>
-
-          <div className="flex items-center gap-3">
-            <a
-              href="/guides"
-              onClick={(e) => {
-                if (!isModifiedEvent(e)) {
-                  e.preventDefault();
-                  onNavigateGuides();
-                }
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800"
-            >
-              <ArrowLeft className="size-3.5" />
-              All Guides
-            </a>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onToggleDark}
-              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-              className="size-9 rounded-xl border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer transition-colors"
-            >
-              {dark ? (
-                <SunIcon className="size-4 text-amber-400" />
-              ) : (
-                <MoonIcon className="size-4 text-zinc-600" />
-              )}
-            </Button>
-
-            <Button
-              type="button"
-              onClick={onStartDesigning}
-              className="bg-[#FF6B00] hover:bg-[#FF8A00] text-white font-semibold text-xs h-9 px-4 rounded-xl shadow-xs cursor-pointer transition-all"
-            >
-              Open Studio
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader
+        subtitle={article.category}
+        activeScreen="guides"
+        dark={dark}
+        onToggleDark={onToggleDark}
+        onNavigate={navigate}
+        onStartDesigning={onStartDesigning}
+      />
 
       <main className="flex-1 max-w-4xl mx-auto w-full px-6 py-10 sm:py-14">
         <article className="space-y-10">
@@ -339,6 +274,7 @@ export function GuideArticle({
           </section>
         </article>
       </main>
+      <PublicFooter onNavigate={navigate} onStartDesigning={onStartDesigning} />
     </div>
   );
 }

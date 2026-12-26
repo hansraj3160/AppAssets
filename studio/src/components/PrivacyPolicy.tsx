@@ -1,23 +1,21 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Cpu,
   Database,
   EyeOff,
   Lock,
   Mail,
-  MoonIcon,
   ShieldCheck,
-  SunIcon,
 } from "lucide-react";
-import { isModifiedEvent } from "@/lib/utils";
+import { PublicFooter } from "./PublicFooter";
+import { PublicHeader } from "./PublicHeader";
+import type { NavigableScreen } from "./PublicRoutes";
 import { Button } from "./ui/button";
-
-const appLogo = "/favicon.svg";
 
 interface PrivacyPolicyProps {
   onNavigateHome: () => void;
   onNavigateTerms?: () => void;
+  onNavigate?: (view: NavigableScreen) => void;
   onStartDesigning: () => void;
   dark: boolean;
   onToggleDark: () => void;
@@ -25,84 +23,22 @@ interface PrivacyPolicyProps {
 
 export function PrivacyPolicy({
   onNavigateHome,
-  onNavigateTerms,
+  onNavigate,
   onStartDesigning,
   dark,
   onToggleDark,
 }: PrivacyPolicyProps) {
+  const navigate = onNavigate ?? ((v: NavigableScreen) => (v === "landing" ? onNavigateHome() : onStartDesigning()));
   return (
     <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col font-sans transition-colors selection:bg-[#FF6B00]/20 selection:text-[#FF6B00]">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-black/85 backdrop-blur-md px-6 py-3 transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!isModifiedEvent(e)) {
-                e.preventDefault();
-                onNavigateHome();
-              }
-            }}
-            className="flex items-center gap-2.5 cursor-pointer group text-left border-none bg-transparent p-0"
-            aria-label="AppAssets Studio Home"
-          >
-            <img
-              src={appLogo}
-              alt="AppAssets Logo"
-              className="size-8 rounded-lg shadow-xs group-hover:scale-105 transition-transform object-cover"
-            />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 leading-none">
-                <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
-                  App<span className="text-[#FF6B00]">Assets</span>
-                </span>
-                <span className="text-[10px] font-semibold bg-[#FF6B00]/10 dark:bg-[#FF6B00]/15 text-[#FF6B00] dark:text-[#FF8A00] px-1.5 py-0.5 rounded-md border border-[#FF6B00]/20">
-                  Studio
-                </span>
-              </div>
-              <span className="text-[10px] text-zinc-500 font-medium mt-0.5">
-                Screenshot Automation
-              </span>
-            </div>
-          </a>
-
-          <div className="flex items-center gap-3">
-            <a
-              href="/"
-              onClick={(e) => {
-                if (!isModifiedEvent(e)) {
-                  e.preventDefault();
-                  onNavigateHome();
-                }
-              }}
-              className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer mr-2"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Back to Home</span>
-            </a>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onToggleDark}
-              aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-              className="size-8.5 rounded-full border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white cursor-pointer shadow-2xs"
-            >
-              {dark ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
-            </Button>
-
-            <Button
-              type="button"
-              onClick={onStartDesigning}
-              className="h-8.5 px-4 rounded-full font-semibold text-xs bg-[#FF6B00] hover:bg-[#FF8A00] text-white shadow-xs transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
-            >
-              <span>Start Designing</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader
+        subtitle="Privacy Policy"
+        activeScreen="privacy"
+        dark={dark}
+        onToggleDark={onToggleDark}
+        onNavigate={navigate}
+        onStartDesigning={onStartDesigning}
+      />
 
       {/* Main Content Area */}
       <main className="flex-1 py-12 lg:py-20 px-6">
@@ -469,67 +405,7 @@ export function PrivacyPolicy({
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-black py-8 px-6 text-xs text-zinc-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <img src={appLogo} alt="" className="size-5 rounded-md object-cover" />
-            <span className="font-bold text-zinc-900 dark:text-white">
-              App<span className="text-[#FF6B00]">Assets</span> Studio
-            </span>
-            <span>•</span>
-            <span>Privacy Policy</span>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <a
-              href="/"
-              onClick={(e) => {
-                if (!isModifiedEvent(e)) {
-                  e.preventDefault();
-                  onNavigateHome();
-                }
-              }}
-              className="hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              Home
-            </a>
-            {onNavigateTerms ? (
-              <a
-                href="/terms"
-                onClick={(e) => {
-                  if (!isModifiedEvent(e)) {
-                    e.preventDefault();
-                    onNavigateTerms();
-                  }
-                }}
-                className="hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
-              >
-                Terms & Conditions
-              </a>
-            ) : null}
-            <a
-              href="mailto:support@appassetstudio.com"
-              className="hover:text-zinc-900 dark:hover:text-white transition-colors flex items-center gap-1.5"
-            >
-              <Mail className="size-3.5 text-[#FF6B00]" />
-              <span>support@appassetstudio.com</span>
-            </a>
-            <a
-              href="/studio"
-              onClick={(e) => {
-                if (!isModifiedEvent(e)) {
-                  e.preventDefault();
-                  onStartDesigning();
-                }
-              }}
-              className="text-[#FF6B00] hover:underline cursor-pointer font-semibold"
-            >
-              Open Studio
-            </a>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter onNavigate={navigate} onStartDesigning={onStartDesigning} />
     </div>
   );
 }

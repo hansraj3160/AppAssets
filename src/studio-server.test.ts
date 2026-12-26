@@ -2359,6 +2359,11 @@ describe("bannerExportHandler", () => {
         "/guides/app-icon-sizes",
         "/guides/screenshot-rejection-reasons",
         "/guides/flutter-app-screenshots-free",
+        "/guides/play-store-screenshot-sizes",
+        "/guides/app-store-preview-video",
+        "/guides/localize-app-screenshots",
+        "/guides/aso-screenshot-tips",
+        "/guides/ipad-screenshot-sizes",
         "/studio",
       ]) {
         const res = await testRequest(handler, route);

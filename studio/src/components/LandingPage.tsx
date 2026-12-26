@@ -4,8 +4,10 @@ import {
   Check,
   ChevronDown,
   Mail,
+  MenuIcon,
   MoonIcon,
   SunIcon,
+  XIcon,
 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from "motion/react";
 import { useState } from "react";
@@ -96,26 +98,41 @@ const TEMPLATE_PREVIEWS: Record<string, TemplatePreview> = {
   },
 };
 
-const FAQS = [
+const FAQS: Array<{
+  q: string;
+  a: string;
+  guideHref?: `/guides/${GuideSlug}` | "/guidelines";
+  guideLabel?: string;
+}> = [
   {
     q: "Is AppAssets completely free to use?",
     a: "Yes. AppAssets is open source and free for personal and commercial apps. You can frame, customize, audit, and export high-resolution store screenshots without creating an account or entering a credit card.",
+    guideHref: "/guides/flutter-app-screenshots-free",
+    guideLabel: "Read the free screenshot workflow guide",
   },
   {
     q: "Which devices and store resolutions are supported?",
     a: 'Official dimensions for App Store Connect and Google Play Console are built in: 6.9" iPhone 16 Pro Max (1320 × 2868), 6.5" iPhone Plus, 13" iPad Pro (2064 × 2752), Pixel 10 Pro, Android phone/tablet sizes, plus the mandatory 1024 × 500 Google Play Feature Graphic.',
+    guideHref: "/guides/app-store-screenshot-sizes",
+    guideLabel: "See complete App Store & Play Store sizes",
   },
   {
     q: "Are my app screenshots and branding assets kept private?",
     a: "Yes. Screenshot framing, canvas compositing, contrast auditing, and packaging run locally inside your browser and machine. Your raw app captures never need to be uploaded to a third-party server.",
+    guideHref: "/guides/localize-app-screenshots",
+    guideLabel: "Explore multi-locale browser workflow",
   },
   {
     q: "How does the Store Pre-Flight Audit work?",
     a: "The built-in compliance engine checks your screenshot set and app icons against 11 Apple App Store and Google Play rules — validating required capture counts, target resolutions, opaque icon backgrounds, and WCAG 4.5:1 caption contrast.",
+    guideHref: "/guides/screenshot-rejection-reasons",
+    guideLabel: "Avoid the 10 common store rejection reasons",
   },
   {
     q: "How are the final assets structured on export?",
     a: "One click exports a submission-ready ZIP archive organized into AppStore/, GooglePlay/, and Favicon Kit folders with exact naming conventions and a plain-text STORE_GUIDE.txt upload checklist.",
+    guideHref: "/guidelines",
+    guideLabel: "View store packaging specifications",
   },
 ];
 
@@ -187,6 +204,7 @@ export function LandingPage({
 }: LandingPageProps) {
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
   const [selectedTemplateTab, setSelectedTemplateTab] = useState<string>("single");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
@@ -290,6 +308,20 @@ export function LandingPage({
                 >
                   About
                 </a>
+              ) : null}
+              {onOpenContact ? (
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    if (!isModifiedEvent(e)) {
+                      e.preventDefault();
+                      onOpenContact();
+                    }
+                  }}
+                  className="hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Contact
+                </a>
               ) : (
                 <a
                   href="#faq"
@@ -301,7 +333,7 @@ export function LandingPage({
             </nav>
 
             {/* Zone 3: Theme utility + 1 clear primary action */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onToggleDark}
@@ -314,13 +346,47 @@ export function LandingPage({
               <Button
                 type="button"
                 onClick={() => onStartDesigning()}
-                className="group h-9 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-[#FF6B00] hover:bg-[#E55E00] text-white transition-colors duration-150 active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-none"
+                className="group h-9 px-3.5 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm bg-[#FF6B00] hover:bg-[#E55E00] text-white transition-colors duration-150 active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-none"
               >
                 <span>Start Designing</span>
                 <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
               </Button>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileMenuOpen}
+                className="md:hidden size-9 inline-flex items-center justify-center rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0 cursor-pointer"
+              >
+                {mobileMenuOpen ? <XIcon className="size-4" /> : <MenuIcon className="size-4" />}
+              </button>
             </div>
           </div>
+
+          {mobileMenuOpen ? (
+            <nav
+              aria-label="Mobile navigation"
+              className="md:hidden border-t border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-4 py-3 flex flex-col gap-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              <a href="/" onClick={() => setMobileMenuOpen(false)}>Home</a>
+              {onOpenGuides ? (
+                <a href="/guides" onClick={(e) => { if (!isModifiedEvent(e)) { e.preventDefault(); setMobileMenuOpen(false); onOpenGuides(); } }}>Guides</a>
+              ) : null}
+              {onOpenAbout ? (
+                <a href="/about" onClick={(e) => { if (!isModifiedEvent(e)) { e.preventDefault(); setMobileMenuOpen(false); onOpenAbout(); } }}>About</a>
+              ) : null}
+              {onOpenContact ? (
+                <a href="/contact" onClick={(e) => { if (!isModifiedEvent(e)) { e.preventDefault(); setMobileMenuOpen(false); onOpenContact(); } }}>Contact</a>
+              ) : null}
+              {onOpenPrivacy ? (
+                <a href="/privacy" onClick={(e) => { if (!isModifiedEvent(e)) { e.preventDefault(); setMobileMenuOpen(false); onOpenPrivacy(); } }}>Privacy</a>
+              ) : null}
+              {onOpenTerms ? (
+                <a href="/terms" onClick={(e) => { if (!isModifiedEvent(e)) { e.preventDefault(); setMobileMenuOpen(false); onOpenTerms(); } }}>Terms</a>
+              ) : null}
+            </nav>
+          ) : null}
 
           {/* Subtle scroll-progress hairline */}
           <motion.div
@@ -449,21 +515,18 @@ export function LandingPage({
             </div>
           </section>
 
-          {/* 3. Editorial Proof Strip (Attributable Quote + Concrete Platform Metrics) */}
+          {/* 3. Editorial Architecture Summary + Factual Product Specs */}
           <section className="py-12 sm:py-16 bg-zinc-50/80 dark:bg-[#0D0D10] border-b border-zinc-200/80 dark:border-zinc-800/80 px-4 sm:px-6">
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <Reveal className="lg:col-span-7">
-                <blockquote className="text-xl sm:text-2xl lg:text-[1.75rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.3] text-balance">
-                  &ldquo;We replaced a fragile Figma file with AppAssets and cut our iOS and Android
-                  release screenshot prep from an afternoon to ten minutes.&rdquo;
-                </blockquote>
-                <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-200">
-                    Daniel Lindqvist
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>Independent iOS Developer, PulseTrack</span>
-                </div>
+                <p className="text-xl sm:text-2xl lg:text-[1.75rem] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.3] text-balance">
+                  Built for mobile developers who want store-compliant iOS, iPad, and Android
+                  screenshots without maintaining fragile design files.
+                </p>
+                <p className="mt-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+                  Open source, 100% in-browser rendering, and automated pre-flight checks before you
+                  upload to App Store Connect or Google Play Console.
+                </p>
               </Reveal>
 
               <div className="lg:col-span-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:border-l lg:border-zinc-200/80 dark:lg:border-zinc-800/80 lg:pl-10">
@@ -917,8 +980,32 @@ export function LandingPage({
                             transition={{ duration: 0.22, ease: LANDING_EASE }}
                             className="overflow-hidden"
                           >
-                            <div className="pb-5 pr-8 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                              {f.a}
+                            <div className="pb-5 pr-8 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed space-y-2">
+                              <p>{f.a}</p>
+                              {f.guideHref && f.guideLabel ? (
+                                <a
+                                  href={f.guideHref}
+                                  onClick={(e) => {
+                                    if (!isModifiedEvent(e)) {
+                                      e.preventDefault();
+                                      if (f.guideHref === "/guidelines" && onOpenGuidelines) {
+                                        onOpenGuidelines();
+                                      } else if (
+                                        f.guideHref?.startsWith("/guides/") &&
+                                        onOpenGuide
+                                      ) {
+                                        onOpenGuide(
+                                          f.guideHref.slice("/guides/".length) as GuideSlug,
+                                        );
+                                      }
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6B00] hover:underline"
+                                >
+                                  <span>{f.guideLabel}</span>
+                                  <ArrowRight className="size-3" />
+                                </a>
+                              ) : null}
                             </div>
                           </motion.div>
                         ) : null}

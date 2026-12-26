@@ -10,6 +10,8 @@
  * - Enforces strict non-PII filtering (no emails, passwords, tokens, or binary data).
  */
 
+import { hasCookieConsent } from "./consent";
+
 const PII_KEYS = new Set([
   "email",
   "mail",
@@ -88,6 +90,9 @@ function sanitizeParams(params?: Record<string, any>): Record<string, any> {
 export function initGA(): boolean {
   if (typeof window === "undefined") return false;
   if (initialized) return true;
+  if (typeof window.localStorage !== "undefined" && !hasCookieConsent()) {
+    return false;
+  }
 
   const measurementId = getMeasurementId();
   if (!measurementId?.startsWith("G-")) {

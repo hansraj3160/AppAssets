@@ -216,9 +216,23 @@ export function createStudioRequestHandler(api: StudioApi): Handler {
       (existsSync(STUDIO_INDEX_FALLBACK) ? STUDIO_INDEX_FALLBACK : null);
 
     if (isKnownRoute) {
+      const prerenderedPath =
+        normalizedPath === "/studio"
+          ? join(STUDIO_DIST, "studio.html")
+          : normalizedPath === "/"
+            ? join(STUDIO_DIST, "index.html")
+            : join(STUDIO_DIST, normalizedPath.slice(1), "index.html");
+      if (existsSync(prerenderedPath)) {
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-cache",
+        });
+        res.end(readFileSync(prerenderedPath, "utf8"));
+        return;
+      }
       const templateHtml = indexPath
         ? readFileSync(indexPath, "utf8")
-        : '<!doctype html><html><head><title>AppAssets Studio</title><meta name="title" content="" /><meta name="description" content="" /><link rel="canonical" href="https://appassetstudio.com/" /><meta property="og:type" content="website" /><meta property="og:url" content="https://appassetstudio.com/" /><meta property="og:title" content="" /><meta property="og:description" content="" /></head><body><div id="root"></div></body></html>';
+        : '<!doctype html><html><head><title>AppAssets Studio</title><meta name="title" content="" /><meta name="description" content="" /><link rel="canonical" href="https://appassetstudio.com/" /><meta property="og:type" content="website" /><meta property="og:url" content="https://appassetstudio.com/" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:image" content="/apple-touch-icon.png" /></head><body><div id="root"></div></body></html>';
       const html = injectRouteSeoHtml(templateHtml, normalizedPath);
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
