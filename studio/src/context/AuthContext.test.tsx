@@ -10,15 +10,26 @@ const mockState = vi.hoisted(() => ({
   currentUser: null as any,
 }));
 
-vi.mock("@/lib/firebase", () => ({
-  auth: {
+vi.mock("@/lib/firebase", () => {
+  const auth = {
     get currentUser() {
       return mockState.currentUser;
     },
-  },
-  db: { __mockDb: true },
-  googleProvider: { providerId: "google.com" },
-}));
+  };
+  const db = { __mockDb: true };
+  const googleProvider = { providerId: "google.com" };
+  return {
+    isFirebaseConfigured: true,
+    getFirebaseRuntime: vi.fn(async () => ({
+      app: {},
+      auth,
+      db,
+      googleProvider,
+      authMod: await import("firebase/auth"),
+      firestoreMod: await import("firebase/firestore"),
+    })),
+  };
+});
 
 vi.mock("@/lib/analytics", () => ({
   setUserProperties: vi.fn(),
@@ -201,11 +212,16 @@ describe("AuthContext", () => {
       providerData: [{ providerId: "password" }],
     };
 
+    localStorage.setItem("firebase:authUser:test", "{}");
     render(
       <AuthProvider>
         <AuthHarness />
       </AuthProvider>,
     );
+
+    await waitFor(() => {
+      expect(mockState.authCallback).not.toBeNull();
+    });
 
     await act(async () => {
       await mockState.authCallback?.(mockState.currentUser);

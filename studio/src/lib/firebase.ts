@@ -1,6 +1,6 @@
-import { type FirebaseApp, getApp, getApps, initializeApp } from "firebase/app";
-import { type Auth, GoogleAuthProvider, getAuth } from "firebase/auth";
-import { type Firestore, getFirestore } from "firebase/firestore";
+import type { FirebaseApp } from "firebase/app";
+import type { Auth, GoogleAuthProvider } from "firebase/auth";
+import type { Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "appassets-studio",
@@ -14,15 +14,35 @@ const firebaseConfig = {
 
 export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
-export const app: FirebaseApp | null = isFirebaseConfigured
-  ? getApps().length > 0
-    ? getApp()
-    : initializeApp(firebaseConfig)
-  : null;
+export interface FirebaseRuntime {
+  app: FirebaseApp;
+  auth: Auth;
+  db: Firestore;
+  googleProvider: GoogleAuthProvider;
+  authMod: typeof import("firebase/auth");
+  firestoreMod: typeof import("firebase/firestore");
+}
 
-export const auth: Auth | null = app ? getAuth(app) : null;
-export const db: Firestore | null = app ? getFirestore(app) : null;
-export const googleProvider: GoogleAuthProvider | null = app ? new GoogleAuthProvider() : null;
-if (googleProvider) {
-  googleProvider.setCustomParameters({ prompt: "select_account" });
+let runtimePromise: Promise<FirebaseRuntime | null> | null = null;
+
+export function getFirebaseRuntime(): Promise<FirebaseRuntime | null> {
+  if (!isFirebaseConfigured) return Promise.resolve(null);
+  if (runtimePromise) return runtimePromise;
+
+  runtimePromise = (async () => {
+    const [appMod, authMod, firestoreMod] = await Promise.all([
+      import("firebase/app"),
+      import("firebase/auth"),
+      import("firebase/firestore"),
+    ]);
+    const app =
+      appMod.getApps().length > 0 ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
+    const auth = authMod.getAuth(app);
+    const db = firestoreMod.getFirestore(app);
+    const googleProvider = new authMod.GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+    return { app, auth, db, googleProvider, authMod, firestoreMod };
+  })();
+
+  return runtimePromise;
 }

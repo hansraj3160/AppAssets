@@ -63,7 +63,30 @@ export class ManifestError extends Error {
   }
 }
 
+let preloadedManifest: { sessionId: string; promise: Promise<StoreManifest> } | null = null;
+let preloadedDesign: { sessionId: string; promise: Promise<SavedDesign> } | null = null;
+
+export function preloadStudioData(sessionId?: string): void {
+  const key = sessionId || "default";
+  if (!preloadedManifest || preloadedManifest.sessionId !== key) {
+    preloadedManifest = { sessionId: key, promise: fetchManifest(sessionId) };
+  }
+  if (!preloadedDesign || preloadedDesign.sessionId !== key) {
+    preloadedDesign = { sessionId: key, promise: fetchDesign(sessionId) };
+  }
+}
+
 export async function loadManifest(sessionId?: string): Promise<StoreManifest> {
+  const key = sessionId || "default";
+  if (preloadedManifest && preloadedManifest.sessionId === key) {
+    const p = preloadedManifest.promise;
+    preloadedManifest = null;
+    return p;
+  }
+  return fetchManifest(sessionId);
+}
+
+async function fetchManifest(sessionId?: string): Promise<StoreManifest> {
   const res = await apiFetch("/store.json", {
     cache: "no-store",
     headers: sessionId ? { "X-Session-ID": sessionId } : undefined,
@@ -94,6 +117,16 @@ export async function loadManifest(sessionId?: string): Promise<StoreManifest> {
 }
 
 export async function loadDesign(sessionId?: string): Promise<SavedDesign> {
+  const key = sessionId || "default";
+  if (preloadedDesign && preloadedDesign.sessionId === key) {
+    const p = preloadedDesign.promise;
+    preloadedDesign = null;
+    return p;
+  }
+  return fetchDesign(sessionId);
+}
+
+async function fetchDesign(sessionId?: string): Promise<SavedDesign> {
   try {
     const res = await apiFetch("/api/design", {
       cache: "no-store",

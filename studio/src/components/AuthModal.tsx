@@ -1,4 +1,3 @@
-import { sendPasswordResetEmail } from "firebase/auth";
 import { CheckCircle2, Loader2, Lock, Mail, Sparkles, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -6,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { trackAuthEvent } from "@/lib/analytics";
-import { auth } from "@/lib/firebase";
+import { getFirebaseRuntime } from "@/lib/firebase";
 
 export function AuthModal() {
   const {
@@ -67,14 +66,15 @@ export function AuthModal() {
       setError("Please enter your email above to receive a password reset link.");
       return;
     }
-    if (!auth) {
-      setError("Authentication is not configured in this environment.");
-      return;
-    }
     setError(null);
     setLoadingReset(true);
     try {
-      await sendPasswordResetEmail(auth, email);
+      const rt = await getFirebaseRuntime();
+      if (!rt) {
+        setError("Authentication is not configured in this environment.");
+        return;
+      }
+      await rt.authMod.sendPasswordResetEmail(rt.auth, email);
       setResetSent(true);
     } catch (err: any) {
       setError(err?.message || "Failed to send password reset email.");

@@ -1,24 +1,8 @@
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  type User,
-} from "firebase/auth";
-import {
-  doc,
-  getDoc,
-  onSnapshot,
-  runTransaction,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
+import type { User } from "firebase/auth";
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { setUserProperties } from "@/lib/analytics";
-import { auth, db, googleProvider } from "@/lib/firebase";
+import { type FirebaseRuntime, getFirebaseRuntime, isFirebaseConfigured } from "@/lib/firebase";
 import { getSessionId, setAuthSession } from "@/lib/session";
 
 export interface UserProfile {
@@ -63,15 +47,30 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function hasPersistedFirebaseUser(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith("firebase:authUser:")) return true;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return false;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => hasPersistedFirebaseUser());
   const [sessionId, setSessionId] = useState<string>(() => getSessionId());
   const [authVersion, setAuthVersion] = useState(0);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const creditQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const listenerInitRef = useRef<Promise<FirebaseRuntime | null> | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
   const runCreditOp = useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
     const next = creditQueueRef.current.then(fn, fn);
@@ -79,75 +78,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, []);
 
-  useEffect(() => {
-    if (!auth) {
+  const ensureFirebase = useCallback((): Promise<FirebaseRuntime | null> => {
+    if (!isFirebaseConfigured) {
       setLoading(false);
-      return;
+      return Promise.resolve(null);
     }
-    let unsubscribeProfile: (() => void) | null = null;
+    if (listenerInitRef.current) return listenerInitRef.current;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
-      if (unsubscribeProfile) {
-        unsubscribeProfile();
-        unsubscribeProfile = null;
+    listenerInitRef.current = (async () => {
+      const rt = await getFirebaseRuntime();
+      if (!rt) {
+        setLoading(false);
+        return null;
       }
-      setUser(currentUser);
-      setAuthVersion((v) => v + 1);
-      const nextSessionId = setAuthSession(currentUser ? currentUser.uid : null);
-      setSessionId(nextSessionId);
-      if (currentUser && db) {
-        const userRef = doc(db, "users", currentUser.uid);
-        try {
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            const newProfile: UserProfile = {
+      let unsubscribeProfile: (() => void) | null = null;
+      const unsubscribeAuth = rt.authMod.onAuthStateChanged(rt.auth, async (currentUser) => {
+        if (unsubscribeProfile) {
+          unsubscribeProfile();
+          unsubscribeProfile = null;
+        }
+        setUser(currentUser);
+        setAuthVersion((v) => v + 1);
+        const nextSessionId = setAuthSession(currentUser ? currentUser.uid : null);
+        setSessionId(nextSessionId);
+        if (currentUser) {
+          const userRef = rt.firestoreMod.doc(rt.db, "users", currentUser.uid);
+          try {
+            const snap = await rt.firestoreMod.getDoc(userRef);
+            if (!snap.exists()) {
+              const newProfile: UserProfile = {
+                uid: currentUser.uid,
+                email: currentUser.email,
+                displayName:
+                  currentUser.displayName || currentUser.email?.split("@")[0] || "User",
+                photoURL: currentUser.photoURL,
+                plan: "free",
+                isPro: false,
+                aiCreditsUsed: 0,
+                aiCreditsLimit: DEFAULT_FREE_CREDITS,
+                createdAt: new Date().toISOString(),
+              };
+              await rt.firestoreMod.setDoc(userRef, newProfile);
+              setProfile(newProfile);
+            } else {
+              setProfile(snap.data() as UserProfile);
+            }
+          } catch (err) {
+            console.warn("Could not read user profile from Firestore, using fallback:", err);
+            setProfile({
               uid: currentUser.uid,
               email: currentUser.email,
-              displayName: currentUser.displayName || currentUser.email?.split("@")[0] || "User",
+              displayName: currentUser.displayName || "User",
               photoURL: currentUser.photoURL,
               plan: "free",
               isPro: false,
               aiCreditsUsed: 0,
               aiCreditsLimit: DEFAULT_FREE_CREDITS,
               createdAt: new Date().toISOString(),
-            };
-            await setDoc(userRef, newProfile);
-            setProfile(newProfile);
-          } else {
-            setProfile(snap.data() as UserProfile);
+            });
           }
-        } catch (err) {
-          console.warn("Could not read user profile from Firestore, using fallback:", err);
-          setProfile({
-            uid: currentUser.uid,
-            email: currentUser.email,
-            displayName: currentUser.displayName || "User",
-            photoURL: currentUser.photoURL,
-            plan: "free",
-            isPro: false,
-            aiCreditsUsed: 0,
-            aiCreditsLimit: DEFAULT_FREE_CREDITS,
-            createdAt: new Date().toISOString(),
+
+          unsubscribeProfile = rt.firestoreMod.onSnapshot(userRef, (docSnap) => {
+            if (docSnap.exists()) {
+              setProfile(docSnap.data() as UserProfile);
+            }
           });
+        } else {
+          setProfile(null);
         }
+        setLoading(false);
+      });
 
-        // Listen for live updates (e.g. plan change, credits used)
-        unsubscribeProfile = onSnapshot(userRef, (docSnap) => {
-          if (docSnap.exists()) {
-            setProfile(docSnap.data() as UserProfile);
-          }
-        });
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
-    });
+      cleanupRef.current = () => {
+        unsubscribeAuth();
+        if (unsubscribeProfile) unsubscribeProfile();
+      };
+      return rt;
+    })();
 
-    return () => {
-      unsubscribeAuth();
-      if (unsubscribeProfile) unsubscribeProfile();
-    };
+    return listenerInitRef.current;
   }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    if (hasPersistedFirebaseUser()) {
+      void ensureFirebase();
+    } else if (typeof window !== "undefined") {
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(() => void ensureFirebase(), { timeout: 2500 });
+        return () => {
+          window.cancelIdleCallback?.(id);
+          cleanupRef.current?.();
+        };
+      }
+      const timer = window.setTimeout(() => void ensureFirebase(), 1800);
+      return () => {
+        window.clearTimeout(timer);
+        cleanupRef.current?.();
+      };
+    }
+    return () => cleanupRef.current?.();
+  }, [ensureFirebase]);
 
   useEffect(() => {
     if (profile) {
@@ -158,11 +189,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [profile]);
 
   const signInWithGoogle = async () => {
-    if (!auth || !googleProvider) {
+    const rt = await ensureFirebase();
+    if (!rt) {
       throw new Error("Authentication is not configured in this environment.");
     }
     try {
-      await signInWithPopup(auth, googleProvider);
+      await rt.authMod.signInWithPopup(rt.auth, rt.googleProvider);
       setIsAuthModalOpen(false);
     } catch (err: any) {
       if (err?.code !== "auth/popup-closed-by-user") {
@@ -172,21 +204,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    if (!auth) {
+    const rt = await ensureFirebase();
+    if (!rt) {
       throw new Error("Authentication is not configured in this environment.");
     }
-    await signInWithEmailAndPassword(auth, email, pass);
+    await rt.authMod.signInWithEmailAndPassword(rt.auth, email, pass);
     setIsAuthModalOpen(false);
   };
 
   const signUpWithEmail = async (email: string, pass: string): Promise<User | null> => {
-    if (!auth) {
+    const rt = await ensureFirebase();
+    if (!rt) {
       throw new Error("Authentication is not configured in this environment.");
     }
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    const cred = await rt.authMod.createUserWithEmailAndPassword(rt.auth, email, pass);
     if (cred.user) {
       try {
-        await sendEmailVerification(cred.user);
+        await rt.authMod.sendEmailVerification(cred.user);
       } catch (err) {
         console.warn("Could not dispatch verification email on signup:", err);
       }
@@ -195,17 +229,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const sendVerificationEmail = async () => {
-    if (auth?.currentUser) {
-      await sendEmailVerification(auth.currentUser);
+    const rt = await ensureFirebase();
+    if (rt?.auth.currentUser) {
+      await rt.authMod.sendEmailVerification(rt.auth.currentUser);
     }
   };
 
   const reloadUserVerification = async (): Promise<boolean> => {
-    if (auth?.currentUser) {
-      if (typeof auth.currentUser.reload === "function") {
-        await auth.currentUser.reload();
+    const rt = await ensureFirebase();
+    if (rt?.auth.currentUser) {
+      if (typeof rt.auth.currentUser.reload === "function") {
+        await rt.auth.currentUser.reload();
       }
-      const updated = auth.currentUser;
+      const updated = rt.auth.currentUser;
       setUser(updated);
       setAuthVersion((v) => v + 1);
       return Boolean(updated?.emailVerified);
@@ -214,13 +250,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutUser = async () => {
-    if (auth) {
-      await signOut(auth);
+    const rt = await ensureFirebase();
+    if (rt) {
+      await rt.authMod.signOut(rt.auth);
     }
     setProfile(null);
   };
 
-  // Google OAuth accounts are pre-verified; email/pass users must verify email to unlock free credits
   const isEmailVerified = Boolean(
     user?.emailVerified ||
       user?.providerData?.some((p) => p.providerId === "google.com") ||
@@ -240,19 +276,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const consumeAiCredit = async (): Promise<boolean> => {
     if (isPro) return true;
     if (!user) {
+      void ensureFirebase();
       setIsAuthModalOpen(true);
       return false;
     }
     if (!isEmailVerified) {
+      void ensureFirebase();
       setIsAuthModalOpen(true);
       return false;
     }
 
     return runCreditOp(async () => {
-      if (!db) return true;
-      const userRef = doc(db, "users", user.uid);
+      const rt = await ensureFirebase();
+      if (!rt) return true;
+      const userRef = rt.firestoreMod.doc(rt.db, "users", user.uid);
       try {
-        const result = await runTransaction(db, async (tx) => {
+        const result = await rt.firestoreMod.runTransaction(rt.db, async (tx) => {
           const snap = await tx.get(userRef);
           if (!snap.exists()) {
             const newProfile: UserProfile = {
@@ -271,7 +310,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           const data = snap.data() as UserProfile;
           if (data.isPro) {
-            return { ok: true, used: data.aiCreditsUsed ?? 0, limit: data.aiCreditsLimit ?? DEFAULT_FREE_CREDITS, isPro: true };
+            return {
+              ok: true,
+              used: data.aiCreditsUsed ?? 0,
+              limit: data.aiCreditsLimit ?? DEFAULT_FREE_CREDITS,
+              isPro: true,
+            };
           }
           const used = data.aiCreditsUsed ?? 0;
           const limit = data.aiCreditsLimit ?? DEFAULT_FREE_CREDITS;
@@ -304,10 +348,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refundAiCredit = async (): Promise<void> => {
     if (!user || isPro) return;
     await runCreditOp(async () => {
-      if (!db) return;
-      const userRef = doc(db, "users", user.uid);
+      const rt = await ensureFirebase();
+      if (!rt) return;
+      const userRef = rt.firestoreMod.doc(rt.db, "users", user.uid);
       try {
-        const nextUsed = await runTransaction(db, async (tx) => {
+        const nextUsed = await rt.firestoreMod.runTransaction(rt.db, async (tx) => {
           const snap = await tx.get(userRef);
           if (!snap.exists()) return null;
           const data = snap.data() as UserProfile;
@@ -330,19 +375,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const toggleProPlan = async () => {
     if (!user) {
+      void ensureFirebase();
       setIsAuthModalOpen(true);
       return;
     }
     const newIsPro = !isPro;
     const newPlan = newIsPro ? "pro_monthly" : "free";
 
-    // Optimistic local update
     setProfile((prev) => (prev ? { ...prev, isPro: newIsPro, plan: newPlan } : null));
 
-    if (!db) return;
+    const rt = await ensureFirebase();
+    if (!rt) return;
     try {
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
+      const userRef = rt.firestoreMod.doc(rt.db, "users", user.uid);
+      await rt.firestoreMod.updateDoc(userRef, {
         isPro: newIsPro,
         plan: newPlan,
       });
@@ -371,10 +417,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         consumeAiCredit,
         refundAiCredit,
         isAuthModalOpen,
-        openAuthModal: () => setIsAuthModalOpen(true),
+        openAuthModal: () => {
+          void ensureFirebase();
+          setIsAuthModalOpen(true);
+        },
         closeAuthModal: () => setIsAuthModalOpen(false),
         isUpgradeModalOpen,
-        openUpgradeModal: () => setIsUpgradeModalOpen(true),
+        openUpgradeModal: () => {
+          void ensureFirebase();
+          setIsUpgradeModalOpen(true);
+        },
         closeUpgradeModal: () => setIsUpgradeModalOpen(false),
         toggleProPlan,
       }}

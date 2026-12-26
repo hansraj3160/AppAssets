@@ -2,13 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./App";
+import { getSessionId } from "./lib/session";
 import { resolveScreenFromLocation } from "./lib/studioState";
+import { preloadStudioData } from "./manifest";
 
 async function preloadInitialPublicRoute() {
   const screen = resolveScreenFromLocation();
   if (screen === "studio") {
-    // Kick off StudioWorkspace chunk download in parallel with React mount & manifest fetch
+    // Kick off StudioWorkspace chunk and /store.json + /api/design fetches in parallel
     void import("./components/StudioWorkspace");
+    preloadStudioData(getSessionId());
     return;
   }
   if (screen === "landing") await import("./components/LandingPage");
