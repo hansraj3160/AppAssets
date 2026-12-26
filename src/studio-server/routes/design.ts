@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -38,6 +39,81 @@ export function healthHandler({ paths: _paths }: StudioApi): Handler {
   };
 }
 
+const DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/i;
+
+/**
+ * Extracts inline base64 data:image/* strings from design/store JSON payloads,
+ * writes them as static image files inside webDir, and replaces them with URL
+ * paths (/asset-<hash>.<ext> or /icon.png) so store.json and /api/design stay ~3 KB.
+ */
+export async function externalizeInlineImages(
+  rawJson: string,
+  paths: { webDir: string; outDir: string },
+  persistPath?: string,
+): Promise<string> {
+  if (!rawJson.includes("data:image/")) return rawJson;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return rawJson;
+  }
+  let changed = false;
+  const writeDataUrl = async (dataUrl: string, preferIconName: boolean): Promise<string> => {
+    const m = DATA_URL_RE.exec(dataUrl.trim());
+    if (!m) return dataUrl;
+    const rawExt = m[1]!.toLowerCase();
+    const ext = rawExt === "jpeg" ? "jpg" : rawExt;
+    const buffer = Buffer.from(m[2]!, "base64");
+    const hash = createHash("sha256").update(buffer).digest("hex").slice(0, 12);
+    const fileName = preferIconName && ext === "png" ? "icon.png" : `asset-${hash}.${ext}`;
+    await mkdir(paths.webDir, { recursive: true });
+    await writeFile(join(paths.webDir, fileName), buffer);
+    if (preferIconName && ext === "png") {
+      await mkdir(paths.outDir, { recursive: true });
+      await writeFile(join(paths.outDir, fileName), buffer);
+    }
+    changed = true;
+    return `/${fileName}`;
+  };
+
+  const walk = async (node: unknown, key?: string): Promise<unknown> => {
+    if (typeof node === "string") {
+      if (node.length > 4096 && node.startsWith("data:image/")) {
+        const isIcon = key === "appIcon" || key === "icon";
+        return writeDataUrl(node, isIcon);
+      }
+      return node;
+    }
+    if (Array.isArray(node)) {
+      const out = new Array(node.length);
+      for (let i = 0; i < node.length; i++) {
+        out[i] = await walk(node[i]);
+      }
+      return out;
+    }
+    if (node && typeof node === "object") {
+      const rec = node as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(rec)) {
+        out[k] = await walk(v, k);
+      }
+      return out;
+    }
+    return node;
+  };
+
+  const updated = await walk(parsed);
+  if (!changed) return rawJson;
+  const serialized = `${JSON.stringify(updated, null, 2)}\n`;
+  if (persistPath) {
+    const tmp = `${persistPath}.tmp`;
+    await writeFile(tmp, serialized);
+    await rename(tmp, persistPath);
+  }
+  return serialized;
+}
+
 /** Handles /api/design. */
 export function designHandler(api: StudioApi): Handler {
   return (req, res) => {
@@ -45,35 +121,26 @@ export function designHandler(api: StudioApi): Handler {
     const paths = resolveWorkspacePaths(api, sessionId);
 
     if (req.method === "GET") {
-      readFile(paths.designFile, "utf8").then(
-        (json) => {
+      (async () => {
+        const tryServe = async (filePath: string) => {
+          const raw = await readFile(filePath, "utf8");
+          const slim = await externalizeInlineImages(raw, paths, filePath);
           res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-          res.end(json);
-        },
-        () => {
+          res.end(slim);
+        };
+        try {
+          await tryServe(paths.designFile);
+        } catch {
           if (sessionId === "default" && existsSync(api.paths.designFile)) {
-            readFile(api.paths.designFile, "utf8").then(
-              (json) => {
-                res.writeHead(200, {
-                  "Content-Type": "application/json",
-                  "Cache-Control": "no-store",
-                });
-                res.end(json);
-              },
-              () => {
-                res.writeHead(200, {
-                  "Content-Type": "application/json",
-                  "Cache-Control": "no-store",
-                });
-                res.end("{}");
-              },
-            );
-            return;
+            try {
+              await tryServe(api.paths.designFile);
+              return;
+            } catch {}
           }
           res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
           res.end("{}");
-        },
-      );
+        }
+      })();
       return;
     }
     if (req.method !== "PUT") {
@@ -100,8 +167,9 @@ export function designHandler(api: StudioApi): Handler {
       }
       try {
         await mkdir(paths.configDir, { recursive: true });
+        const slim = await externalizeInlineImages(JSON.stringify(design), paths);
         const tmp = `${paths.designFile}.tmp`;
-        await writeFile(tmp, `${JSON.stringify(design, null, 2)}\n`);
+        await writeFile(tmp, slim.endsWith("\n") ? slim : `${slim}\n`);
         await rename(tmp, paths.designFile);
         res.statusCode = 204;
         res.end();

@@ -22,6 +22,7 @@ import {
 } from "./studio-server/routes/captures.ts";
 import {
   designHandler,
+  externalizeInlineImages,
   healthHandler,
   iconHandler,
   localesHandler,
@@ -190,11 +191,31 @@ export function createStudioRequestHandler(api: StudioApi): Handler {
     const sessionPaths = resolveWorkspacePaths(api, sessionId);
 
     if (path === "/store.json") {
-      if (sessionId !== "default" && existsSync(join(sessionPaths.webDir, "store.json"))) {
-        return sendFile(req, res, join(sessionPaths.webDir, "store.json"));
-      }
-      if (existsSync(join(api.paths.webDir, "store.json"))) {
-        return sendFile(req, res, join(api.paths.webDir, "store.json"));
+      const storePath =
+        sessionId !== "default" && existsSync(join(sessionPaths.webDir, "store.json"))
+          ? join(sessionPaths.webDir, "store.json")
+          : existsSync(join(api.paths.webDir, "store.json"))
+            ? join(api.paths.webDir, "store.json")
+            : null;
+      if (storePath) {
+        const raw = readFileSync(storePath, "utf8");
+        if (raw.includes("data:image/")) {
+          const targetPaths =
+            sessionId !== "default" && storePath.startsWith(sessionPaths.webDir)
+              ? sessionPaths
+              : api.paths;
+          void externalizeInlineImages(raw, targetPaths, storePath)
+            .then((slim) => {
+              res.writeHead(200, {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+              });
+              res.end(slim);
+            })
+            .catch(() => sendFile(req, res, storePath));
+          return;
+        }
+        return sendFile(req, res, storePath);
       }
       res.statusCode = 404;
       res.end("No out/web/store.json. Run: appassets manifest");
