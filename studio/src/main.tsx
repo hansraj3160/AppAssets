@@ -6,6 +6,11 @@ import { resolveScreenFromLocation } from "./lib/studioState";
 
 async function preloadInitialPublicRoute() {
   const screen = resolveScreenFromLocation();
+  if (screen === "studio") {
+    // Kick off StudioWorkspace chunk download in parallel with React mount & manifest fetch
+    void import("./components/StudioWorkspace");
+    return;
+  }
   if (screen === "landing") await import("./components/LandingPage");
   else if (screen === "guides") await import("./components/GuidesIndex");
   else if (screen === "guide") await import("./components/GuideArticle");

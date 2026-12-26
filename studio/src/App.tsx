@@ -184,6 +184,7 @@ function AppContent() {
 
   const loadedSessionRef = useRef<string | null>(null);
   useEffect(() => {
+    if (screen !== "studio") return;
     if (loadedSessionRef.current !== sessionId) {
       if (loadedSessionRef.current !== null) {
         setLoaded(null);
@@ -191,7 +192,7 @@ function AppContent() {
       loadedSessionRef.current = sessionId;
       void refresh(sessionId);
     }
-  }, [sessionId, refresh]);
+  }, [screen, sessionId, refresh]);
 
   useEffect(() => {
     const onRefreshEvent = (e: Event) => {

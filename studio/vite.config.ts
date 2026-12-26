@@ -56,6 +56,20 @@ export default defineConfig(({ command }) => ({
   resolve: { alias: { "@": SRC_DIR } },
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   publicDir: command === "build" ? resolve(import.meta.dirname, "public") : PATHS.webDir,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/firebase") || id.includes("node_modules/@firebase")) {
+            return "vendor-firebase";
+          }
+          if (id.includes("node_modules/motion") || id.includes("node_modules/framer-motion")) {
+            return "vendor-motion";
+          }
+        },
+      },
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: 3000,
