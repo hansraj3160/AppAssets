@@ -69,6 +69,9 @@ test("resolveScreenFromParts resolves pathnames, query views, hashes, and 404", 
   assert.equal(resolveScreenFromParts("/about"), "about");
   assert.equal(resolveScreenFromParts("/contact"), "contact");
   assert.equal(resolveScreenFromParts("/guidelines"), "guidelines");
+  assert.equal(resolveScreenFromParts("/guides"), "guides");
+  assert.equal(resolveScreenFromParts("/guides/app-store-screenshot-sizes"), "guide");
+  assert.equal(resolveScreenFromParts("/guides/unknown-article"), "not-found");
   assert.equal(resolveScreenFromParts("/", "?view=studio"), "studio");
   assert.equal(resolveScreenFromParts("/", "", "#guidelines"), "guidelines");
   assert.equal(resolveScreenFromParts("/nonexistent-page"), "not-found");

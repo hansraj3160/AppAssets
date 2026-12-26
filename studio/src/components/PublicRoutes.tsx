@@ -1,5 +1,6 @@
 import { Loader2Icon } from "lucide-react";
 import { lazy, memo, Suspense } from "react";
+import type { GuideSlug } from "../../../src/guides-data";
 import { useAuth } from "../context/AuthContext";
 import type { ShowcaseCategory } from "../lib/showcaseCategories";
 import type { Screen } from "../lib/studioState";
@@ -17,6 +18,12 @@ const TermsAndConditions = lazy(() =>
 const AboutUs = lazy(() => import("./AboutUs").then((m) => ({ default: m.AboutUs })));
 const ContactUs = lazy(() => import("./ContactUs").then((m) => ({ default: m.ContactUs })));
 const Guidelines = lazy(() => import("./Guidelines").then((m) => ({ default: m.Guidelines })));
+const GuidesIndex = lazy(() =>
+  import("./GuidesIndex").then((m) => ({ default: m.GuidesIndex })),
+);
+const GuideArticle = lazy(() =>
+  import("./GuideArticle").then((m) => ({ default: m.GuideArticle })),
+);
 const AuthModal = lazy(() => import("./AuthModal").then((m) => ({ default: m.AuthModal })));
 const UpgradeModal = lazy(() =>
   import("./UpgradeModal").then((m) => ({ default: m.UpgradeModal })),
@@ -27,9 +34,10 @@ export type NavigableScreen = Exclude<Screen, "not-found">;
 
 export interface PublicRoutesProps {
   screen: PublicScreen;
+  guideSlug?: GuideSlug | null;
   dark: boolean;
   onToggleDark: () => void;
-  onNavigate: (view: NavigableScreen) => void;
+  onNavigate: (view: NavigableScreen, guideSlug?: GuideSlug) => void;
   onStartDesigning: (style?: ShowcaseCategory) => void;
 }
 
@@ -44,6 +52,7 @@ function RouteFallback() {
 
 export const PublicRoutes = memo(function PublicRoutes({
   screen,
+  guideSlug,
   dark,
   onToggleDark,
   onNavigate,
@@ -118,6 +127,8 @@ export const PublicRoutes = memo(function PublicRoutes({
             onOpenAbout={() => onNavigate("about")}
             onOpenContact={() => onNavigate("contact")}
             onOpenGuidelines={() => onNavigate("guidelines")}
+            onOpenGuides={() => onNavigate("guides")}
+            onOpenGuide={(slug) => onNavigate("guide", slug)}
             dark={dark}
             onToggleDark={onToggleDark}
           />
@@ -161,6 +172,27 @@ export const PublicRoutes = memo(function PublicRoutes({
         <ContactUs
           onNavigateHome={() => onNavigate("landing")}
           onNavigateAbout={() => onNavigate("about")}
+          onStartDesigning={() => onNavigate("studio")}
+          dark={dark}
+          onToggleDark={onToggleDark}
+        />
+      ) : screen === "guides" ? (
+        <GuidesIndex
+          onNavigateHome={() => onNavigate("landing")}
+          onNavigateAbout={() => onNavigate("about")}
+          onNavigateGuidelines={() => onNavigate("guidelines")}
+          onNavigateGuide={(slug) => onNavigate("guide", slug)}
+          onStartDesigning={() => onNavigate("studio")}
+          dark={dark}
+          onToggleDark={onToggleDark}
+        />
+      ) : screen === "guide" && guideSlug ? (
+        <GuideArticle
+          slug={guideSlug}
+          onNavigateHome={() => onNavigate("landing")}
+          onNavigateGuides={() => onNavigate("guides")}
+          onNavigateGuidelines={() => onNavigate("guidelines")}
+          onNavigateGuide={(slug) => onNavigate("guide", slug)}
           onStartDesigning={() => onNavigate("studio")}
           dark={dark}
           onToggleDark={onToggleDark}

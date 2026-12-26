@@ -17,6 +17,7 @@ import singleFocusHeroImg from "@/assets/single_focus_hero.webp";
 import trioStoryImg from "@/assets/trio_story.webp";
 import type { ShowcaseCategory } from "@/lib/showcaseCategories";
 import { isModifiedEvent } from "@/lib/utils";
+import { GUIDE_ARTICLES, type GuideSlug } from "../../../src/guides-data";
 import { CategoryShowcase } from "./CategoryShowcase";
 import { LANDING_EASE, LANDING_VIEWPORT, QUICK_SPRING, Reveal } from "./LandingMotion";
 import { RealSamplesShowcase } from "./RealSamplesShowcase";
@@ -33,6 +34,8 @@ interface LandingPageProps {
   onOpenAbout?: () => void;
   onOpenContact?: () => void;
   onOpenGuidelines?: () => void;
+  onOpenGuides?: () => void;
+  onOpenGuide?: (slug: GuideSlug) => void;
 }
 
 interface TemplatePreview {
@@ -179,6 +182,8 @@ export function LandingPage({
   onOpenAbout,
   onOpenContact,
   onOpenGuidelines,
+  onOpenGuides,
+  onOpenGuide,
 }: LandingPageProps) {
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
   const [selectedTemplateTab, setSelectedTemplateTab] = useState<string>("single");
@@ -256,6 +261,34 @@ export function LandingPage({
                   className="hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Guidelines
+                </a>
+              ) : null}
+              {onOpenGuides ? (
+                <a
+                  href="/guides"
+                  onClick={(e) => {
+                    if (!isModifiedEvent(e)) {
+                      e.preventDefault();
+                      onOpenGuides();
+                    }
+                  }}
+                  className="hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Guides
+                </a>
+              ) : null}
+              {onOpenAbout ? (
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (!isModifiedEvent(e)) {
+                      e.preventDefault();
+                      onOpenAbout();
+                    }
+                  }}
+                  className="hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  About
                 </a>
               ) : (
                 <a
@@ -897,6 +930,73 @@ export function LandingPage({
             </div>
           </section>
 
+          {/* Latest Developer Guides */}
+          <section className="py-16 sm:py-20 px-4 sm:px-6 bg-zinc-50/70 dark:bg-zinc-950/60 border-t border-zinc-200/80 dark:border-zinc-800/80">
+            <div className="max-w-7xl mx-auto space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold tracking-wide text-[#FF6B00]">
+                    Developer Playbooks
+                  </p>
+                  <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+                    Latest Guides
+                  </h2>
+                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">
+                    In-depth dimension tables, rejection checklists, and free screenshot workflows for iOS and Android releases.
+                  </p>
+                </div>
+                <a
+                  href="/guides"
+                  onClick={(e) => {
+                    if (onOpenGuides && !isModifiedEvent(e)) {
+                      e.preventDefault();
+                      onOpenGuides();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF6B00] hover:underline whitespace-nowrap"
+                >
+                  <span>Browse all guides</span>
+                  <ArrowRight className="size-3.5" />
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {GUIDE_ARTICLES.slice(-3)
+                  .reverse()
+                  .map((article) => (
+                    <a
+                      key={article.slug}
+                      href={article.path}
+                      onClick={(e) => {
+                        if (onOpenGuide && !isModifiedEvent(e)) {
+                          e.preventDefault();
+                          onOpenGuide(article.slug);
+                        }
+                      }}
+                      className="group rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 flex flex-col justify-between gap-4 hover:border-[#FF6B00]/50 transition-all shadow-2xs"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between text-[11px] font-semibold">
+                          <span className="text-[#FF6B00]">{article.category}</span>
+                          <span className="text-zinc-500 dark:text-zinc-400">{article.readTime}</span>
+                        </div>
+                        <h3 className="text-base font-bold text-zinc-950 dark:text-white group-hover:text-[#FF6B00] transition-colors leading-snug">
+                          {article.title}
+                        </h3>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                          {article.summary}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6B00]">
+                        Read guide
+                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </a>
+                  ))}
+              </div>
+            </div>
+          </section>
+
           {/* 10. High-Contrast Obsidian Final CTA Band */}
           <section className="py-16 sm:py-20 lg:py-24 bg-zinc-950 dark:bg-zinc-900/80 text-white px-4 sm:px-6 relative overflow-hidden">
             <div
@@ -1014,6 +1114,20 @@ export function LandingPage({
                   Resources &amp; Contact
                 </div>
                 <ul className="space-y-2">
+                  <li>
+                    <a
+                      href="/guides"
+                      onClick={(e) => {
+                        if (onOpenGuides && !isModifiedEvent(e)) {
+                          e.preventDefault();
+                          onOpenGuides();
+                        }
+                      }}
+                      className="hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer"
+                    >
+                      Developer Guides
+                    </a>
+                  </li>
                   {onOpenAbout ? (
                     <li>
                       <a

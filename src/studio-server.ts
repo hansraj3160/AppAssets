@@ -1,7 +1,8 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { exec } from "./exec.ts";
+import { GUIDE_ARTICLES } from "./guides-data.ts";
 import { assertSafeHttpUrl } from "./security.ts";
 import {
   fileIn,
@@ -11,6 +12,7 @@ import {
   sendFile,
 } from "./studio-server/http.ts";
 import { aiCopyHandler } from "./studio-server/routes/ai.ts";
+import { injectRouteSeoHtml } from "./studio-server/seo.ts";
 import {
   deleteAllHandler,
   deleteHandler,
@@ -126,6 +128,8 @@ const KNOWN_SPA_ROUTES = new Set([
   "/about",
   "/contact",
   "/guidelines",
+  "/guides",
+  ...GUIDE_ARTICLES.map((article) => article.path),
   "/studio",
 ]);
 
@@ -212,12 +216,15 @@ export function createStudioRequestHandler(api: StudioApi): Handler {
       (existsSync(STUDIO_INDEX_FALLBACK) ? STUDIO_INDEX_FALLBACK : null);
 
     if (isKnownRoute) {
-      if (indexPath) {
-        sendFile(req, res, indexPath);
-        return;
-      }
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end('<!doctype html><html><body><div id="root"></div></body></html>');
+      const templateHtml = indexPath
+        ? readFileSync(indexPath, "utf8")
+        : '<!doctype html><html><head><title>AppAssets Studio</title><meta name="title" content="" /><meta name="description" content="" /><link rel="canonical" href="https://appassetstudio.com/" /><meta property="og:type" content="website" /><meta property="og:url" content="https://appassetstudio.com/" /><meta property="og:title" content="" /><meta property="og:description" content="" /></head><body><div id="root"></div></body></html>';
+      const html = injectRouteSeoHtml(templateHtml, normalizedPath);
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache",
+      });
+      res.end(html);
       return;
     }
 

@@ -8,8 +8,14 @@ import { initGA, trackPageView, trackToolOpened } from "./lib/analytics";
 import { getSessionId } from "./lib/session";
 import type { ShowcaseCategory } from "./lib/showcaseCategories";
 import {
+  getRouteSeoMeta,
+  type GuideSlug,
+  SITE_ORIGIN,
+} from "../../src/guides-data";
+import {
   CUSTOM_TEMPLATE,
   type Platform,
+  resolveGuideSlugFromLocation,
   resolveScreenFromLocation,
   type Screen,
 } from "./lib/studioState";
@@ -35,15 +41,42 @@ const UpgradeModal = lazy(() =>
 );
 
 const SCREEN_TO_PAGE: Record<Screen, { path: string; title: string }> = {
-  landing: { path: "/", title: "AppAssets - App Store & Google Play Screenshot Studio" },
-  studio: { path: "/studio", title: "AppAssets Studio - Screenshot Editor" },
-  privacy: { path: "/privacy", title: "Privacy Policy - AppAssets" },
-  terms: { path: "/terms", title: "Terms and Conditions - AppAssets" },
-  about: { path: "/about", title: "About Us - AppAssets Studio" },
-  contact: { path: "/contact", title: "Contact Us - AppAssets Studio" },
-  guidelines: { path: "/guidelines", title: "Store Guidelines & Specifications - AppAssets" },
-  "not-found": { path: "/404", title: "404 Not Found - AppAssets" },
+  landing: { path: "/", title: "AppAssets Studio — App Store & Google Play Screenshot Automation" },
+  studio: { path: "/studio", title: "Screenshot Studio — Create App Store & Play Store Screenshots Free" },
+  privacy: { path: "/privacy", title: "Privacy Policy — AppAssets Studio" },
+  terms: { path: "/terms", title: "Terms & Conditions — AppAssets Studio" },
+  about: { path: "/about", title: "About AppAssets Studio — Free App Screenshot Tool by Hans Raj" },
+  contact: { path: "/contact", title: "Contact Us — AppAssets Studio" },
+  guidelines: { path: "/guidelines", title: "App Store & Google Play Screenshot Guidelines — Sizes & Rules" },
+  guides: {
+    path: "/guides",
+    title: "Developer Guides — App Store & Google Play Asset Specifications | AppAssets Studio Guides",
+  },
+  guide: { path: "/guides", title: "AppAssets Studio Guides" },
+  "not-found": { path: "/404", title: "Page Not Found — AppAssets Studio" },
 };
+
+function syncDocumentSeo(pathname: string) {
+  const seo = getRouteSeoMeta(pathname);
+  document.title = seo.title;
+  const setMeta = (selector: string, attr: "name" | "property", key: string, content: string) => {
+    let el = document.querySelector<HTMLMetaElement>(selector);
+    if (!el) {
+      el = document.createElement("meta");
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute("content", content);
+  };
+  setMeta('meta[name="description"]', "name", "description", seo.description);
+  setMeta('meta[name="title"]', "name", "title", seo.title);
+  setMeta('meta[property="og:title"]', "property", "og:title", seo.title);
+  setMeta('meta[property="og:description"]', "property", "og:description", seo.description);
+  setMeta('meta[property="og:type"]', "property", "og:type", seo.ogType);
+  setMeta('meta[property="og:url"]', "property", "og:url", `${SITE_ORIGIN}${seo.path}`);
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.setAttribute("href", `${SITE_ORIGIN}${seo.path}`);
+}
 
 export function App() {
   return (
@@ -63,19 +96,30 @@ function AppContent() {
   } | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [screen, setScreen] = useState<Screen>(resolveScreenFromLocation);
+  const [guideSlug, setGuideSlug] = useState<GuideSlug | null>(resolveGuideSlugFromLocation);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const navigateTo = useCallback((view: NavigableScreen) => {
+  const navigateTo = useCallback((view: NavigableScreen, nextGuideSlug?: GuideSlug) => {
     setScreen(view);
+    setGuideSlug(view === "guide" ? (nextGuideSlug ?? null) : null);
     const url = new URL(window.location.href);
     url.searchParams.delete("view");
     url.hash = "";
-    url.pathname = view === "landing" ? "/" : `/${view}`;
+    url.pathname =
+      view === "landing"
+        ? "/"
+        : view === "guide" && nextGuideSlug
+          ? `/guides/${nextGuideSlug}`
+          : `/${view}`;
     window.history.pushState({}, "", url.pathname + (url.search ? url.search : ""));
+    window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
   useEffect(() => {
-    const handlePopState = () => setScreen(resolveScreenFromLocation());
+    const handlePopState = () => {
+      setScreen(resolveScreenFromLocation());
+      setGuideSlug(resolveGuideSlugFromLocation());
+    };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -84,11 +128,14 @@ function AppContent() {
     getSessionId();
     initGA();
     const current = SCREEN_TO_PAGE[screen];
-    trackPageView(current.path, current.title);
+    const path = screen === "guide" && guideSlug ? `/guides/${guideSlug}` : current.path;
+    const seo = getRouteSeoMeta(path);
+    syncDocumentSeo(path);
+    trackPageView(seo.path, seo.title);
     if (screen === "studio") {
       trackToolOpened("screenshot_generator");
     }
-  }, [screen]);
+  }, [screen, guideSlug]);
 
   const [dark, setDark] = useState(() => {
     const param = new URLSearchParams(window.location.search).get("dark");
@@ -254,6 +301,7 @@ function AppContent() {
     return (
       <PublicRoutes
         screen={screen}
+        guideSlug={guideSlug}
         dark={dark}
         onToggleDark={toggleDark}
         onNavigate={navigateTo}

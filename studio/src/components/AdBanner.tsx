@@ -146,7 +146,7 @@ export function AdBanner({
         {/* Top Header */}
         <div className="flex items-center justify-between text-[10px] font-medium text-muted-foreground mb-2">
           <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-muted-foreground">
-            Advertisement
+            AppAssets Pro
           </span>
           <button
             type="button"
@@ -195,7 +195,7 @@ export function AdBanner({
     >
       <div className="flex items-center gap-3">
         <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-muted-foreground shrink-0">
-          Ad
+          Pro
         </span>
         <div className="flex items-center gap-2">
           <div className="size-6 rounded-lg bg-muted border border-border flex items-center justify-center text-foreground shrink-0">

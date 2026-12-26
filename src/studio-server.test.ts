@@ -2353,6 +2353,12 @@ describe("bannerExportHandler", () => {
         "/about",
         "/contact",
         "/guidelines",
+        "/guides",
+        "/guides/app-store-screenshot-sizes",
+        "/guides/google-play-feature-graphic",
+        "/guides/app-icon-sizes",
+        "/guides/screenshot-rejection-reasons",
+        "/guides/flutter-app-screenshots-free",
         "/studio",
       ]) {
         const res = await testRequest(handler, route);
@@ -2360,6 +2366,14 @@ describe("bannerExportHandler", () => {
         expect(res.headers["content-type"]).toContain("text/html");
         expect(res.body).toContain("<!doctype html>");
       }
+
+      const guideRes = await testRequest(handler, "/guides/app-store-screenshot-sizes");
+      expect(guideRes.body).toContain(
+        "<title>App Store Screenshot Sizes: Complete Guide (2026) | AppAssets Studio Guides</title>",
+      );
+      expect(guideRes.body).toContain('property="og:type" content="article"');
+      expect(guideRes.body).toContain('"@type":"Article"');
+      expect(guideRes.body).toContain("By Hans Raj, Flutter Developer");
     });
 
     test("serves unknown frontend paths with HTTP 404 and index.html", async () => {

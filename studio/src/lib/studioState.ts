@@ -1,5 +1,6 @@
 import type { BacklightConfig, PatternType } from "../../../src/background";
 import { ANDROID_FRAME_VARIANTS, IPAD_FRAME_VARIANTS } from "../../../src/frame";
+import { getGuideBySlug, type GuideSlug } from "../../../src/guides-data";
 import type {
   AppInfo,
   BundledFont,
@@ -25,6 +26,8 @@ export type Screen =
   | "about"
   | "contact"
   | "guidelines"
+  | "guides"
+  | "guide"
   | "not-found";
 
 /** How long the design must sit still before it is written to disk. */
@@ -84,6 +87,11 @@ export function resolveScreenFromParts(pathnameRaw: string, search = "", hash = 
   if (pathname === "/about") return "about";
   if (pathname === "/contact") return "contact";
   if (pathname === "/guidelines") return "guidelines";
+  if (pathname === "/guides") return "guides";
+  if (pathname.startsWith("/guides/")) {
+    const slug = pathname.slice("/guides/".length);
+    return getGuideBySlug(slug) ? "guide" : "not-found";
+  }
   if (pathname === "/studio") return "studio";
   if (pathname === "/" || pathname === "") {
     const params = new URLSearchParams(search);
@@ -93,10 +101,19 @@ export function resolveScreenFromParts(pathnameRaw: string, search = "", hash = 
     if (view === "about" || hash === "#about") return "about";
     if (view === "contact" || hash === "#contact") return "contact";
     if (view === "guidelines" || hash === "#guidelines") return "guidelines";
+    if (view === "guides" || hash === "#guides") return "guides";
     if (view === "studio" || hash === "#studio") return "studio";
     return "landing";
   }
   return "not-found";
+}
+
+export function resolveGuideSlugFromLocation(): GuideSlug | null {
+  if (typeof window === "undefined") return null;
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (!pathname.startsWith("/guides/")) return null;
+  const slug = pathname.slice("/guides/".length);
+  return getGuideBySlug(slug)?.slug ?? null;
 }
 
 export function resolveScreenFromLocation(): Screen {
