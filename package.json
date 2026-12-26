@@ -80,7 +80,7 @@
     "ci": "bun run lint && bun run typecheck && bun run test && bun run build",
     "build": "bun run build:studio && bun run build:cli",
     "build:cli": "rm -rf dist && esbuild src/cli.ts src/index.ts --bundle --platform=node --format=esm --packages=external --outdir=dist --sourcemap=linked && tsc -p tsconfig.build.json",
-    "build:studio": "bun run --filter=appassets-studio build && bun run scripts/prerender-public.ts",
+    "build:studio": "bun run --filter=appassets-studio build && bun run src/studio-server/prerender.ts",
     "prepublishOnly": "bun run check && bun run build"
   },
   "dependencies": {

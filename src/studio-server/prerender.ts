@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { GUIDE_ARTICLES } from "../src/guides-data.ts";
-import { injectRouteSeoHtml } from "../src/studio-server/seo.ts";
+import { GUIDE_ARTICLES } from "../guides-data.ts";
+import { injectRouteSeoHtml } from "./seo.ts";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const ROOT = resolve(import.meta.dirname, "..", "..");
 const DIST_DIR = join(ROOT, "studio", "dist");
 const BASE_HTML_PATH = join(DIST_DIR, "index.html");
 
