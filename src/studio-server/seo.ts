@@ -82,6 +82,10 @@ function renderArticleSsrHtml(article: GuideArticleData): string {
     .map((rel) => `<li style="margin:0.35rem 0"><a href="${escapeHtml(rel.path)}" style="color:#FF6B00;font-weight:600;text-decoration:none">${escapeHtml(rel.title)}</a></li>`)
     .join("");
 
+  const officialRefsHtml = article.officialRefs?.length
+    ? `<section style="margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid #e4e4e7"><h2 style="font-size:1.1rem;font-weight:700;margin:0 0 0.5rem">Official Store Documentation</h2><ul style="padding-left:1.25rem;list-style:disc">${article.officialRefs.map((r) => `<li style="margin:0.3rem 0"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" style="color:#FF6B00;font-weight:600;text-decoration:none">${escapeHtml(r.label)}</a></li>`).join("")}</ul></section>`
+    : "";
+
   return wrapSsrShell(`<main><article>
 <nav aria-label="Breadcrumb" style="font-size:0.8rem;color:#71717a;margin-bottom:1rem"><a href="/" style="color:#71717a;text-decoration:none">Home</a> &gt; <a href="/guides" style="color:#71717a;text-decoration:none">Guides</a> &gt; <span style="color:#18181b;font-weight:600">${escapeHtml(article.title)}</span></nav>
 <header style="padding-bottom:1.5rem;border-bottom:1px solid #e4e4e7">
@@ -92,6 +96,7 @@ function renderArticleSsrHtml(article: GuideArticleData): string {
 ${sectionsHtml}
 <section style="margin-top:2.25rem;padding-top:1.5rem;border-top:1px solid #e4e4e7"><h2 style="font-size:1.4rem;font-weight:800;margin:0 0 0.75rem;color:#09090b">Frequently Asked Questions</h2>${faqsHtml}</section>
 <section style="margin-top:2rem;padding:1.5rem;border-radius:1rem;background:#09090b;color:#ffffff"><h2 style="font-size:1.25rem;font-weight:800;margin:0 0 0.5rem">${escapeHtml(article.ctaTitle)}</h2><p style="margin:0 0 1rem;color:#d4d4d8">${escapeHtml(article.ctaBody)}</p><a href="/studio" style="display:inline-block;background:#FF6B00;color:#ffffff;padding:0.6rem 1.2rem;border-radius:0.6rem;font-weight:700;text-decoration:none">Try AppAssets Studio Screenshot Editor</a></section>
+${officialRefsHtml}
 <nav aria-label="Related guides" style="margin-top:2rem"><h2 style="font-size:1.15rem;font-weight:700;margin:0 0 0.5rem">Continue Reading</h2><ul style="padding-left:1.25rem;list-style:disc">${relatedLinks}<li style="margin:0.35rem 0"><a href="/guidelines" style="color:#FF6B00;font-weight:600;text-decoration:none">App Store &amp; Google Play Guidelines</a></li></ul></nav>
 </article></main>`);
 }
@@ -144,7 +149,7 @@ function renderStaticRouteSsrHtml(pathname: string): string {
   }
   if (pathname === "/contact") {
     return wrapSsrShell(`<main><h1 style="font-size:2rem;font-weight:800;margin:0 0 0.75rem">Contact Us — AppAssets Studio</h1>
-<p style="color:#52525b;margin:0 0 1rem">Have a bug report, device frame request, or question about App Store or Google Play screenshot formatting? Reach out directly to Hans Raj at hans.raj.skipq@gmail.com.</p>
+<p style="color:#52525b;margin:0 0 1rem">Have a bug report, device frame request, or question about App Store or Google Play screenshot formatting? Reach out directly at <a href="mailto:support@appassetstudio.com" style="color:#FF6B00;font-weight:600">support@appassetstudio.com</a>.</p>
 <section><h2>Support &amp; Partnerships</h2><p>We typically respond within 24–48 hours for developer support, feature requests, and documentation feedback.</p></section></main>`);
   }
   if (pathname === "/") {

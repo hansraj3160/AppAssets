@@ -54,7 +54,7 @@ export function TermsAndConditions({
             </h1>
             <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
               Last updated: September 13, 2026 • Official Terms of Service for{" "}
-              <span className="font-semibold text-zinc-900 dark:text-white">App Assets</span> (
+              <span className="font-semibold text-zinc-900 dark:text-white">AppAssets Studio</span> (
               <a href="https://appassetstudio.com" className="text-[#FF6B00] hover:underline">
                 appassetstudio.com
               </a>
@@ -122,7 +122,7 @@ export function TermsAndConditions({
                 <span className="text-[#FF6B00]">1.</span> Agreement to Terms
               </h2>
               <p>
-                By accessing or using <strong>App Assets</strong>, our website at{" "}
+                By accessing or using <strong>AppAssets Studio</strong>, our website at{" "}
                 <a
                   href="https://appassetstudio.com"
                   className="text-[#FF6B00] hover:underline font-medium"
@@ -141,7 +141,7 @@ export function TermsAndConditions({
                 <span className="text-[#FF6B00]">2.</span> Description of Service
               </h2>
               <p>
-                App Assets provides an automated, browser-based studio and command-line tools
+                AppAssets Studio provides an automated, browser-based studio and command-line tools
                 designed to generate, frame, style, and format screenshots, app icons, and feature
                 graphics for the Apple App Store, Google Play Store, and related application
                 marketplaces.
@@ -231,7 +231,7 @@ export function TermsAndConditions({
                   Google LLC respectively.
                 </li>
                 <li>
-                  App Assets is an independent developer tool and is not affiliated, endorsed, or
+                  AppAssets Studio is an independent developer tool and is not affiliated, endorsed, or
                   sponsored by Apple Inc. or Google LLC.
                 </li>
                 <li>
@@ -247,7 +247,7 @@ export function TermsAndConditions({
                 <span className="text-[#FF6B00]">7.</span> Limitation of Liability
               </h2>
               <p>
-                To the maximum extent permitted by applicable law, App Assets and its contributors
+                To the maximum extent permitted by applicable law, AppAssets Studio and its contributors
                 shall not be liable for any indirect, incidental, special, consequential, or
                 punitive damages, including loss of profits, data, or business opportunities,
                 arising out of your access to or use of the Service. The Service is provided on an
@@ -281,7 +281,7 @@ export function TermsAndConditions({
                 <Mail className="size-5 text-[#FF6B00] shrink-0" />
                 <div>
                   <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                    App Assets Legal & Support
+                    AppAssets Studio Legal & Support
                   </div>
                   <a
                     href="mailto:support@appassetstudio.com"

@@ -19,6 +19,12 @@ export const EXTRA_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Frame your Android captures inside a clean Pixel mockup in AppAssets Studio and export Play Console PNGs plus your 1024×500 Feature Graphic in one ZIP.",
     relatedSlugs: ["google-play-feature-graphic", "screenshot-rejection-reasons"],
+    officialRefs: [
+      {
+        label: "Google Play Console — Add Preview Assets to Showcase Your App",
+        url: "https://support.google.com/googleplay/android-developer/answer/9866151",
+      },
+    ],
     sections: [
       {
         heading: "How Google Play Console Validates Screenshot Dimensions",
@@ -127,6 +133,12 @@ export const EXTRA_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Even with an App Preview video, slides 2–10 remain static screenshots. Design matching, high-contrast App Store cards in AppAssets Studio in minutes.",
     relatedSlugs: ["app-store-screenshot-sizes", "screenshot-rejection-reasons"],
+    officialRefs: [
+      {
+        label: "Apple App Store Connect — App Preview Specifications",
+        url: "https://developer.apple.com/help/app-store-connect/reference/app-preview-specifications",
+      },
+    ],
     sections: [
       {
         heading: "How App Store Preview Videos Work in Search & Product Pages",
@@ -435,6 +447,12 @@ export const EXTRA_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Switch to the iPad tab in AppAssets Studio to wrap your simulator captures in 2D or 3D iPad 13-inch bezels and export exact 2064×2752 RGB PNGs.",
     relatedSlugs: ["app-store-screenshot-sizes", "flutter-app-screenshots-free"],
+    officialRefs: [
+      {
+        label: "Apple App Store Connect — iPad Screenshot Specifications",
+        url: "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications",
+      },
+    ],
     sections: [
       {
         heading: "When Does App Store Connect Require iPad Screenshots?",

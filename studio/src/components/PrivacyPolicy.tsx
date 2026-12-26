@@ -54,7 +54,7 @@ export function PrivacyPolicy({
             </h1>
             <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
               Last updated: September 13, 2026 • Official policy for{" "}
-              <span className="font-semibold text-zinc-900 dark:text-white">App Assets</span> (
+              <span className="font-semibold text-zinc-900 dark:text-white">AppAssets Studio</span> (
               <a href="https://appassetstudio.com" className="text-[#FF6B00] hover:underline">
                 appassetstudio.com
               </a>
@@ -73,7 +73,7 @@ export function PrivacyPolicy({
                   Privacy at a Glance
                 </h2>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                  How App Assets protects your privacy by design
+                  How AppAssets Studio protects your privacy by design
                 </p>
               </div>
             </div>
@@ -122,11 +122,11 @@ export function PrivacyPolicy({
                 <span className="text-[#FF6B00]">1.</span> Introduction
               </h2>
               <p>
-                Welcome to <strong>App Assets</strong> ("we," "our," or "us"), accessible via{" "}
+                Welcome to <strong>AppAssets Studio</strong> ("we," "our," or "us"), accessible via{" "}
                 <a href="https://appassetstudio.com" className="text-[#FF6B00] hover:underline">
                   appassetstudio.com
                 </a>
-                . App Assets is designed from the ground up with a privacy-first architecture. We
+                . AppAssets Studio is designed from the ground up with a privacy-first architecture. We
                 believe that your application screenshots, branding graphics, and app metadata
                 belong solely to you.
               </p>
@@ -370,7 +370,7 @@ export function PrivacyPolicy({
                 <Mail className="size-5 text-[#FF6B00] shrink-0" />
                 <div>
                   <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                    App Assets Support & Privacy Team
+                    AppAssets Studio Support & Privacy Team
                   </div>
                   <a
                     href="mailto:support@appassetstudio.com"

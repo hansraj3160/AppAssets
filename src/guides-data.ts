@@ -37,6 +37,11 @@ export interface GuideFaq {
   answer: string;
 }
 
+export interface GuideOfficialRef {
+  label: string;
+  url: string;
+}
+
 export interface GuideArticleData {
   slug: GuideSlug;
   path: `/guides/${GuideSlug}`;
@@ -52,6 +57,7 @@ export interface GuideArticleData {
   ctaTitle: string;
   ctaBody: string;
   relatedSlugs: [GuideSlug, GuideSlug];
+  officialRefs?: GuideOfficialRef[];
   sections: GuideSection[];
   faqs: GuideFaq[];
 }
@@ -149,6 +155,12 @@ const BASE_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Drop your raw simulator captures into AppAssets Studio and export opaque RGB PNGs sized for iPhone 6.9\", 6.3\", and iPad 13\" in a structured ZIP.",
     relatedSlugs: ["screenshot-rejection-reasons", "flutter-app-screenshots-free"],
+    officialRefs: [
+      {
+        label: "Apple App Store Connect — Screenshot Specifications",
+        url: "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications",
+      },
+    ],
     sections: [
       {
         heading: "Why Exact App Store Screenshot Dimensions Matter in 2026",
@@ -259,6 +271,12 @@ const BASE_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Use the Promo Banner mode in AppAssets Studio to combine your app icon, value proposition, 3D or 2D device mockups, and export an exact 1024×500 PNG.",
     relatedSlugs: ["app-icon-sizes", "screenshot-rejection-reasons"],
+    officialRefs: [
+      {
+        label: "Google Play Console — Preview Assets & Feature Graphic",
+        url: "https://support.google.com/googleplay/android-developer/answer/9866151",
+      },
+    ],
     sections: [
       {
         heading: "What Is the Google Play Feature Graphic and Where Does It Appear?",
@@ -368,6 +386,16 @@ const BASE_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "Design or upload your icon artwork in AppAssets Studio's App Icon Generator and export 1024×1024 iOS, 512×512 Play Store, and Adaptive Icon layers in one ZIP.",
     relatedSlugs: ["google-play-feature-graphic", "flutter-app-screenshots-free"],
+    officialRefs: [
+      {
+        label: "Apple Human Interface Guidelines — App Icons",
+        url: "https://developer.apple.com/design/human-interface-guidelines/app-icons",
+      },
+      {
+        label: "Android Developers — Adaptive Icons",
+        url: "https://developer.android.com/develop/ui/views/launch/icon_design_adaptive",
+      },
+    ],
     sections: [
       {
         heading: "iOS vs. Android App Icon Rules at a Glance",
@@ -475,6 +503,16 @@ const BASE_GUIDE_ARTICLES: GuideArticleData[] = [
     ctaBody:
       "AppAssets Studio's built-in Store Audit checks dimensions, alpha channels, contrast, missing copy, and asset completeness before you upload to Apple or Google.",
     relatedSlugs: ["app-store-screenshot-sizes", "google-play-feature-graphic"],
+    officialRefs: [
+      {
+        label: "Apple App Review Guidelines (Section 2.3 Accurate Metadata)",
+        url: "https://developer.apple.com/app-store/review/guidelines/#accurate-metadata",
+      },
+      {
+        label: "Google Play Store Listing & Promotion Policy",
+        url: "https://support.google.com/googleplay/android-developer/answer/9898842",
+      },
+    ],
     sections: [
       {
         heading: "Why Screenshot Rejections Happen More Often Than You Think",

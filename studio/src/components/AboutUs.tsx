@@ -110,11 +110,11 @@ export function AboutUs({
               </p>
               <div className="pt-2 flex items-center gap-3 text-xs">
                 <a
-                  href="mailto:hans.raj.skipq@gmail.com"
+                  href="mailto:support@appassetstudio.com"
                   className="inline-flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 hover:text-[#FF6B00] dark:hover:text-[#FF8A00] font-medium transition-colors"
                 >
                   <Mail className="size-3.5 text-[#FF6B00]" />
-                  <span>hans.raj.skipq@gmail.com</span>
+                  <span>support@appassetstudio.com</span>
                 </a>
               </div>
             </div>

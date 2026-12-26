@@ -40,7 +40,7 @@ export function ContactUs({
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const contactEmail = "hans.raj.skipq@gmail.com";
+  const contactEmail = "support@appassetstudio.com";
 
   const handleCopyEmail = () => {
     void navigator.clipboard.writeText(contactEmail);

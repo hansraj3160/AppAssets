@@ -1281,11 +1281,11 @@ export function LandingPage({
                   ) : null}
                   <li>
                     <a
-                      href="mailto:hans.raj.skipq@gmail.com"
+                      href="mailto:support@appassetstudio.com"
                       className="hover:text-zinc-950 dark:hover:text-white transition-colors inline-flex items-center gap-1.5"
                     >
                       <Mail className="size-3.5 text-[#FF6B00]" aria-hidden="true" />
-                      <span>hans.raj.skipq@gmail.com</span>
+                      <span>support@appassetstudio.com</span>
                     </a>
                   </li>
                 </ul>

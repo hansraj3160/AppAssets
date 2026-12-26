@@ -227,6 +227,29 @@ export function GuideArticle({
             </a>
           </section>
 
+          {/* Official Documentation References */}
+          {article.officialRefs && article.officialRefs.length > 0 ? (
+            <section className="space-y-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
+                Official Store Documentation
+              </h2>
+              <ul className="space-y-1.5 text-sm">
+                {article.officialRefs.map((ref) => (
+                  <li key={ref.url}>
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#FF6B00] hover:underline font-medium"
+                    >
+                      {ref.label} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {/* Related Links */}
           <section className="space-y-4 pt-4 border-t border-zinc-200 dark:border-zinc-800">
             <h2 className="text-lg font-bold text-zinc-950 dark:text-white">Continue Reading</h2>
