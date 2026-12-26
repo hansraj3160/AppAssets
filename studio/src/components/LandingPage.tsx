@@ -409,21 +409,8 @@ export function LandingPage({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 {/* Left Column: Editorial Headline, Value Prop & Action */}
                 <div className="lg:col-span-6 text-left">
-                  {/* Unboxed metadata line */}
-                  <Reveal immediate y={10} delay={0}>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      <span className="text-[#FF6B00] dark:text-[#FF8A00] font-semibold">
-                        Free &amp; Open Source
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>iOS &amp; Android</span>
-                      <span aria-hidden="true">·</span>
-                      <span>No Account Needed</span>
-                    </div>
-                  </Reveal>
-
                   <Reveal immediate y={14} delay={0.05}>
-                    <h1 className="mt-4 text-[clamp(2.25rem,4.1vw,3.5rem)] font-extrabold tracking-[-0.02em] leading-[1.08] text-zinc-950 dark:text-white text-balance">
+                    <h1 className="text-[clamp(2.25rem,4.1vw,3.5rem)] font-extrabold tracking-[-0.02em] leading-[1.08] text-zinc-950 dark:text-white text-balance">
                       Submission-ready app screenshots, framed in minutes.
                     </h1>
                   </Reveal>
@@ -436,9 +423,9 @@ export function LandingPage({
                     </p>
                   </Reveal>
 
-                  {/* Primary & Secondary Actions */}
+                  {/* Primary Action */}
                   <Reveal immediate y={14} delay={0.15}>
-                    <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5">
+                    <div className="mt-8 flex items-center">
                       <Button
                         type="button"
                         onClick={() => onStartDesigning()}
@@ -447,14 +434,6 @@ export function LandingPage({
                         <span>Open Screenshot Studio</span>
                         <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
                       </Button>
-
-                      <a
-                        href="#samples"
-                        className="group h-12 px-5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-sm font-semibold text-zinc-800 dark:text-zinc-200 transition-colors duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 w-full sm:w-auto"
-                      >
-                        <span>Inspect Real Exports</span>
-                        <ArrowUpRight className="size-4 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </a>
                     </div>
                   </Reveal>
                 </div>

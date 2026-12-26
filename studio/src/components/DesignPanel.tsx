@@ -1,9 +1,9 @@
-import { Download, LayoutTemplate, Sparkles, Upload } from "lucide-react";
+import { Download, LayoutTemplate, Lightbulb, Sparkles, Upload } from "lucide-react";
 import { memo, useCallback, useRef } from "react";
 import type { BacklightConfig, PatternType } from "../../../src/background";
 import { type BrandKit, downloadBrandKitFile, parseBrandKit, serializeBrandKit } from "../lib/brandKit";
 import { CUSTOM_TEMPLATE } from "../lib/studioState";
-import type { Design } from "../manifest";
+import type { Design, SceneCopy } from "../manifest";
 import type { BadgeData } from "./BadgePickerPopover";
 import { BackgroundSection } from "./design-panel/BackgroundSection";
 import { StoreBadgesSection, TypographySection } from "./design-panel/BadgesAndTypographySections";
@@ -36,6 +36,11 @@ export interface DesignPanelProps {
   sceneBadges?: Record<string, BadgeData>;
   sceneBackgrounds?: Record<string, string>;
   appName?: string;
+  locale?: string;
+  copy?: Record<string, SceneCopy>;
+  selectedSceneId?: string | null;
+  onCopy?: (sceneId: string, field: "headline" | "subhead", value: string) => void;
+  onOpenShotCoach?: () => void;
   onApplyBrandKit?: (kit: BrandKit) => void;
   onToast?: (msg: string) => void;
   onBackground: (v: string) => void;
@@ -96,6 +101,11 @@ export const DesignPanel = memo(function DesignPanel({
   sceneBackgrounds,
   onSceneBackground,
   appName,
+  locale,
+  copy,
+  selectedSceneId,
+  onCopy,
+  onOpenShotCoach,
   onApplyBrandKit,
   onToast,
 }: DesignPanelProps) {
@@ -228,6 +238,16 @@ export const DesignPanel = memo(function DesignPanel({
 
   return (
     <div className="flex flex-col gap-3">
+      {onOpenShotCoach ? (
+        <button
+          type="button"
+          onClick={onOpenShotCoach}
+          className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-[#FF6B00]/30 bg-[#FF6B00]/8 hover:bg-[#FF6B00]/15 px-3 py-2 text-[11px] font-semibold text-[#FF6B00] transition-colors cursor-pointer"
+        >
+          <Lightbulb className="size-3.5 shrink-0" />
+          <span>Don&apos;t know what to screenshot? Do this</span>
+        </button>
+      ) : null}
       <SidebarSection
         id="layout-templates"
         icon={LayoutTemplate}
@@ -345,6 +365,10 @@ export const DesignPanel = memo(function DesignPanel({
         fontSizeScale={fontSizeScale}
         headlineColor={headlineColor}
         subheadColor={subheadColor}
+        locale={locale}
+        copy={copy}
+        selectedSceneId={selectedSceneId}
+        onCopy={onCopy}
         onFontFamily={onFontFamily}
         onFontSizeScale={onFontSizeScale}
         onHeadlineColor={onHeadlineColor}

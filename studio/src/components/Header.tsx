@@ -274,8 +274,15 @@ export function Header({
       });
 
       if (!res.ok || !res.body) {
-        setExportLog(`${res.status}: ${await res.text()}`);
-        setExportStage("Export failed");
+        if (res.status === 409) {
+          setExportLog(
+            "An export from your previous session is still finishing on the server. Wait a few seconds and click Generate Store Package again.",
+          );
+          setExportStage("Previous export still running — please retry shortly");
+        } else {
+          setExportLog(`${res.status}: ${await res.text()}`);
+          setExportStage("Export failed");
+        }
         return;
       }
 
@@ -307,9 +314,9 @@ export function Header({
   }
 
   return (
-    <header className="relative flex h-16 shrink-0 items-center justify-between border-b border-border bg-card/85 px-2 sm:px-4 lg:px-6 backdrop-blur-md select-none text-foreground z-30 gap-1 sm:gap-2.5 lg:gap-4 overflow-x-auto min-w-0">
+    <header className="relative flex min-h-14 sm:h-16 shrink-0 flex-wrap lg:flex-nowrap items-center justify-between border-b border-border bg-card/85 px-2 sm:px-3 xl:px-5 py-1.5 lg:py-0 backdrop-blur-md select-none text-foreground z-30 gap-1.5 sm:gap-2 min-w-0">
       {/* Brand & Theme Toggle */}
-      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
         {onToggleMobileSidebar ? (
           <button
             type="button"
@@ -348,7 +355,7 @@ export function Header({
                 </span>
               ) : null}
             </div>
-            <span className="text-[11px] text-muted-foreground font-normal leading-tight mt-0.5 hidden lg:inline">
+            <span className="text-[11px] text-muted-foreground font-normal leading-tight mt-0.5 hidden 2xl:inline">
               Beautiful screenshots for the App Store
             </span>
           </div>
@@ -426,8 +433,8 @@ export function Header({
                   <Sparkles className="size-3 text-white fill-white/30" />
                 )}
               </div>
-              <span className="text-xs font-semibold text-foreground group-hover:text-[#FF6B00] hidden md:inline max-w-[80px] truncate">
-                {appInfo?.name || "Logo"}
+              <span className="text-xs font-semibold text-foreground group-hover:text-[#FF6B00] hidden sm:inline max-w-[92px] truncate">
+                {appInfo?.name || "App Logo"}
               </span>
             </button>
           </>
@@ -463,7 +470,7 @@ export function Header({
         >
           <span className="hidden sm:inline">Promo Banner</span>
           <span className="sm:hidden">Promo</span>
-          <span className="hidden sm:inline rounded-full bg-[#FF6B00]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#FF6B00] dark:text-[#FF8A00] leading-none">
+          <span className="hidden xl:inline rounded-full bg-[#FF6B00]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#FF6B00] dark:text-[#FF8A00] leading-none">
             1024×500
           </span>
         </button>
@@ -479,7 +486,7 @@ export function Header({
         >
           <span className="hidden sm:inline">Store Preview</span>
           <span className="sm:hidden">Store</span>
-          <span className="hidden sm:inline rounded-full bg-[#FF6B00]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#FF6B00] leading-none">
+          <span className="hidden xl:inline rounded-full bg-[#FF6B00]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#FF6B00] leading-none">
             Live
           </span>
         </button>
@@ -574,11 +581,7 @@ export function Header({
               className="h-8 px-3 gap-1.5 text-xs font-semibold rounded-lg bg-[#FF6B00] hover:bg-[#FF8A00] active:bg-[#e05f00] text-white shadow-xs shadow-[#FF6B00]/20 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-auto disabled:shadow-none whitespace-nowrap shrink-0"
               onClick={() => {
                 if (!hasScreenshots && !exportBusy) return;
-                if (!exportBusy) {
-                  void exportZip();
-                } else {
-                  setPopoverOpen(true);
-                }
+                setPopoverOpen((prev) => !prev);
               }}
             >
               {exportBusy ? (
@@ -619,7 +622,7 @@ export function Header({
                     ? "Store Package Ready!"
                     : exportBusy
                       ? "Packaging Store Assets..."
-                      : "One-Click Store Export"}
+                      : "Configure Store Export"}
                 </span>
                 <span className="font-mono text-[11px] text-muted-foreground font-medium">
                   {exportProgress}%
@@ -840,6 +843,13 @@ export function Header({
                   </div>
                 )}
               </div>
+
+              {/* Locale Clarification Note */}
+              {manifest.locales.length > 1 && (
+                <p className="text-[10.5px] leading-snug text-muted-foreground rounded-lg bg-muted/40 px-2.5 py-1.5 border border-border/50">
+                  Exporting <strong className="text-foreground">{manifest.locales.length} locales</strong> ({manifest.locales.join(", ")}). Secondary locale folders reuse English copy until translated in <strong className="text-foreground">Localization Matrix</strong>.
+                </p>
+              )}
 
               {/* Progress Bar */}
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">

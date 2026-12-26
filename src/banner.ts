@@ -7,7 +7,12 @@ import type { Quad2D } from "./perspective.ts";
 import { drawWarpedCapture, paint, wrapLines } from "./render.ts";
 import type { DeviceKey } from "./specs.ts";
 
-export type BannerType = "google-play" | "product-hunt" | "x-twitter" | "instagram-square";
+export type BannerType =
+  | "google-play"
+  | "product-hunt"
+  | "x-twitter"
+  | "facebook"
+  | "instagram-square";
 
 export interface BannerSpec {
   key: BannerType;
@@ -42,6 +47,14 @@ export const BANNER_SPECS: Record<BannerType, BannerSpec> = {
     label: "X / Twitter Promo Card",
     description: "16:9 social share promo card for X/Twitter & LinkedIn",
     storePath: "Marketing/x-twitter-1200x675.png",
+  },
+  facebook: {
+    key: "facebook",
+    width: 1200,
+    height: 630,
+    label: "Facebook Share & Promo Card",
+    description: "1200x630 Open Graph & Facebook promotional share card",
+    storePath: "Marketing/facebook-1200x630.png",
   },
   "instagram-square": {
     key: "instagram-square",
@@ -517,7 +530,7 @@ export async function renderBannerCanvas(options: RenderBannerOptions): Promise<
     deviceCount ||
     (type === "google-play" || type === "product-hunt"
       ? "trio"
-      : type === "x-twitter"
+      : type === "x-twitter" || type === "facebook"
         ? "duo"
         : "single");
 

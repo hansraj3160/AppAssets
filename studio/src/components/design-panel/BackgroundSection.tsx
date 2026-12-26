@@ -96,20 +96,20 @@ export const BackgroundSection = memo(function BackgroundSection({
       <div className="flex flex-col gap-4">
         <Field label="Background" hint={bgName ?? "Custom"}>
           <Tabs value={backgroundTab} onValueChange={setBackgroundTab}>
-            <TabsList className="grid grid-cols-5 w-full h-8 text-[11px] p-0.5">
-              <TabsTrigger value="gradients" className="px-1 py-1 text-[11px]">
+            <TabsList className="flex flex-wrap w-full h-auto gap-1 p-1">
+              <TabsTrigger value="gradients" className="flex-1 min-w-[68px] px-2 py-1 text-[11px]">
                 Gradients
               </TabsTrigger>
-              <TabsTrigger value="aurora" className="px-1 py-1 text-[11px]">
+              <TabsTrigger value="aurora" className="flex-1 min-w-[54px] px-2 py-1 text-[11px]">
                 Aurora
               </TabsTrigger>
-              <TabsTrigger value="tech-grids" className="px-1 py-1 text-[11px]">
+              <TabsTrigger value="tech-grids" className="flex-1 min-w-[48px] px-2 py-1 text-[11px]">
                 Grids
               </TabsTrigger>
-              <TabsTrigger value="solids" className="px-1 py-1 text-[11px]">
+              <TabsTrigger value="solids" className="flex-1 min-w-[50px] px-2 py-1 text-[11px]">
                 Solids
               </TabsTrigger>
-              <TabsTrigger value="image" className="px-1 py-1 text-[11px]">
+              <TabsTrigger value="image" className="flex-1 min-w-[50px] px-2 py-1 text-[11px]">
                 Image
               </TabsTrigger>
             </TabsList>

@@ -10,17 +10,10 @@ import {
   shouldAutoStartTour,
 } from "./onboardingTour";
 
-test("STUDIO_TOUR_STEPS covers dragging screenshots, device framing, and export with unique ids", () => {
-  assert.ok(STUDIO_TOUR_STEPS.length >= 5);
-  const ids = new Set(STUDIO_TOUR_STEPS.map((s) => s.id));
-  assert.equal(ids.size, STUDIO_TOUR_STEPS.length);
-  assert.ok(ids.has("drag-drop-screenshots"));
-  assert.ok(ids.has("custom-device-framing"));
-  assert.ok(ids.has("audit-and-export"));
-
-  const framingStep = STUDIO_TOUR_STEPS.find((s) => s.id === "custom-device-framing");
-  assert.equal(framingStep?.expandSectionId, "bg-frame");
-  assert.equal(framingStep?.requiresSidebar, true);
+test("STUDIO_TOUR_STEPS provides the single-step drop-to-start prompt", () => {
+  assert.equal(STUDIO_TOUR_STEPS.length, 1);
+  assert.equal(STUDIO_TOUR_STEPS[0]?.id, "drag-drop-screenshots");
+  assert.equal(STUDIO_TOUR_STEPS[0]?.title, "Take a screenshot of your app and drop it here.");
 });
 
 test("shouldAutoStartTour respects first visit, persistence, and query parameters", () => {

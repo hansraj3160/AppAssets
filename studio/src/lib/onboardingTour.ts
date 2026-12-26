@@ -2,13 +2,7 @@ export const TOUR_STORAGE_KEY = "appassets_studio_tour_v1";
 
 export type TourPlacement = "right" | "left" | "bottom" | "top" | "center";
 
-export type TourStepId =
-  | "drag-drop-screenshots"
-  | "device-platforms"
-  | "layouts-presets"
-  | "custom-device-framing"
-  | "store-preview-modes"
-  | "audit-and-export";
+export type TourStepId = "drag-drop-screenshots";
 
 export interface TourStep {
   id: TourStepId;
@@ -54,76 +48,14 @@ export const STUDIO_TOUR_STEPS: readonly TourStep[] = [
     id: "drag-drop-screenshots",
     targetSelector: '[data-tour="canvas-dropzone"]',
     fallbackSelector: '[data-tour="canvas-stage"]',
-    kicker: "Canvas",
-    title: "Drag & Drop Screenshots",
+    kicker: "Quick Start",
+    title: "Take a screenshot of your app and drop it here.",
     description:
-      "Drop PNG, JPEG, or WebP captures anywhere on the canvas to auto-frame them across iPhone, iPad, and Android. Once loaded, drag tiles directly on the strip to reorder your store narrative.",
+      "Drop any PNG or JPEG capture from your simulator or phone. You'll see a framed App Store and Google Play slide right away — customize headlines, themes, and export anytime.",
     interactiveHint:
-      "Try dropping files onto the highlighted zone or click Choose Screenshots directly.",
+      "Drop files onto the highlighted zone or click Choose Screenshots to see your first result.",
     preferredPlacement: "right",
     spotlightPadding: 10,
-  },
-  {
-    id: "device-platforms",
-    targetSelector: '[data-tour="device-store"]',
-    kicker: "Platforms & Locales",
-    title: "Switch Devices & Sync Captures",
-    description:
-      "Toggle between iPhone, iPad, and Android presets at exact App Store and Google Play resolutions, sync captures across devices in one click, and localize captions with the Translation Matrix.",
-    interactiveHint: "Click any platform tab inside the highlighted rail to switch target specs.",
-    preferredPlacement: "right",
-    requiresSidebar: true,
-    expandSectionId: "device-store",
-    spotlightPadding: 6,
-  },
-  {
-    id: "layouts-presets",
-    targetSelector: '[data-tour="layout-templates"]',
-    kicker: "Composition",
-    title: "High-Converting Layout Sequences",
-    description:
-      "Apply proven multi-slide App Store templates—Single Focus, Duo Overlap, Trio Storyline, or Panoramic—and pair them with curated one-click theme presets.",
-    interactiveHint: "Select any template thumbnail to restyle your entire strip instantaneously.",
-    preferredPlacement: "right",
-    requiresSidebar: true,
-    expandSectionId: "layout-templates",
-    spotlightPadding: 6,
-  },
-  {
-    id: "custom-device-framing",
-    targetSelector: '[data-tour="device-frame"]',
-    fallbackSelector: '[data-tour="bg-frame"]',
-    kicker: "Hardware & Backdrop",
-    title: "Custom Device Framing",
-    description:
-      "Frame captures inside authentic titanium bezels (Silver, Deep Blue, Cosmic Orange) or switch to borderless Screen Only mode, paired with gradients, aurora meshes, grids, or custom images.",
-    interactiveHint: "Toggle Bezel vs. Screen only below or pick a titanium finish live.",
-    preferredPlacement: "right",
-    requiresSidebar: true,
-    expandSectionId: "bg-frame",
-    spotlightPadding: 8,
-  },
-  {
-    id: "store-preview-modes",
-    targetSelector: '[data-tour="view-switcher"]',
-    kicker: "Live Context",
-    title: "Preview Store Listings & Promo Banners",
-    description:
-      "Switch seamlessly between the Studio Canvas, the mandatory 1024×500 Google Play Promo Banner editor, and a realistic Live Store Preview to check visual pacing before submitting.",
-    interactiveHint: "Use the quick switcher below or click any tab in the top bar.",
-    preferredPlacement: "bottom",
-    spotlightPadding: 6,
-  },
-  {
-    id: "audit-and-export",
-    targetSelector: '[data-tour="export-actions"]',
-    kicker: "Ship Ready",
-    title: "Pre-Flight Audit & One-Click ZIP",
-    description:
-      "Check your real-time Store Audit score against 11 Apple and Google Play review rules, then export a formatted ZIP package containing store folders, icons, and upload guidelines.",
-    interactiveHint: "Click Store Audit anytime to inspect compliance checks before exporting.",
-    preferredPlacement: "bottom",
-    spotlightPadding: 6,
   },
 ] as const;
 

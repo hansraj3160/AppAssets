@@ -2,6 +2,7 @@ import {
   CheckIcon,
   CopyIcon,
   ImagePlusIcon,
+  LightbulbIcon,
   Loader2Icon,
   type LucideIcon,
   SmartphoneIcon,
@@ -39,6 +40,7 @@ export function EmptyState({
   platform: _platform,
   appName,
   onImportSuccess,
+  onOpenShotCoach,
 }: {
   icon: LucideIcon;
   title: string;
@@ -52,6 +54,7 @@ export function EmptyState({
     targetPlatform: "ios" | "ipad" | "android";
     imported: number;
   }) => Promise<void> | void;
+  onOpenShotCoach?: () => void;
 }) {
   const studioActions = useStudioActions();
   const [isDragOver, setIsDragOver] = useState(false);
@@ -342,19 +345,36 @@ export function EmptyState({
                 </span>
               </div>
 
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                className="mt-5 cursor-pointer gap-2 shadow-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  fileInputRef.current?.click();
-                }}
-              >
-                <ImagePlusIcon className="size-4" />
-                Choose Screenshots
-              </Button>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  className="cursor-pointer gap-2 shadow-xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  <ImagePlusIcon className="size-4" />
+                  Choose Screenshots
+                </Button>
+                {onOpenShotCoach ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="cursor-pointer gap-1.5 text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenShotCoach();
+                    }}
+                  >
+                    <LightbulbIcon className="size-3.5 text-[#FF6B00]" />
+                    Don&apos;t know what to screenshot? Do this
+                  </Button>
+                ) : null}
+              </div>
             </>
           )}
         </div>

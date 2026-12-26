@@ -449,13 +449,8 @@ function drawDevice(
     const scale = Math.max(screen.width / capture.width, screen.height / capture.height);
     const w = capture.width * scale;
     const h = capture.height * scale;
-    ctx.drawImage(
-      capture,
-      screen.left + (screen.width - w) / 2,
-      screen.top + (screen.height - h) / 2,
-      w,
-      h,
-    );
+    const dy = h > screen.height ? screen.top : screen.top + (screen.height - h) / 2;
+    ctx.drawImage(capture, screen.left + (screen.width - w) / 2, dy, w, h);
     ctx.restore();
   }
   if (bezel) ctx.drawImage(bezel, frame.left, frame.top, frame.width, frame.height);

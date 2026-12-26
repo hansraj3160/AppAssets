@@ -13,12 +13,6 @@ import {
   type TourStep,
 } from "@/lib/onboardingTour";
 
-const FRAME_SWATCHES: Array<{ key: string; label: string; tint: string }> = [
-  { key: "17-pro-silver", label: "Silver", tint: "#D8D9DD" },
-  { key: "17-pro-blue", label: "Deep Blue", tint: "#2B3A5C" },
-  { key: "17-pro-orange", label: "Cosmic Orange", tint: "#E0662F" },
-];
-
 function findVisibleElement(selector: string): HTMLElement | null {
   const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
   for (const el of candidates) {
@@ -43,26 +37,21 @@ export function StudioOnboardingTour({
   isOpen,
   onComplete,
   onSkip,
-  screenOnly,
-  onScreenOnly,
-  frame,
-  onFrame,
-  frameVariants,
-  viewMode,
-  onViewModeChange,
   onRequestMobileSidebar,
+  hasScreenshots,
 }: {
   isOpen: boolean;
   onComplete: () => void;
   onSkip: () => void;
-  screenOnly: boolean;
-  onScreenOnly: (v: boolean) => void;
-  frame: string;
-  onFrame: (v: string) => void;
-  frameVariants: string[];
-  viewMode: "editor" | "store" | "promo";
-  onViewModeChange: (mode: "editor" | "store" | "promo") => void;
+  screenOnly?: boolean;
+  onScreenOnly?: (v: boolean) => void;
+  frame?: string;
+  onFrame?: (v: string) => void;
+  frameVariants?: string[];
+  viewMode?: "editor" | "store" | "promo";
+  onViewModeChange?: (mode: "editor" | "store" | "promo") => void;
   onRequestMobileSidebar?: (open: boolean) => void;
+  hasScreenshots?: boolean;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlightRect, setSpotlightRect] = useState<RectBox | null>(null);
@@ -78,12 +67,18 @@ export function StudioOnboardingTour({
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === STUDIO_TOUR_STEPS.length - 1;
 
-  // Reset to step 0 each time the tour opens
+  // Reset to step 0 each time the tour opens, and auto-complete once a screenshot is uploaded
   useEffect(() => {
     if (isOpen) {
       setStepIndex(0);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen && hasScreenshots) {
+      onComplete();
+    }
+  }, [isOpen, hasScreenshots, onComplete]);
 
   const measureAndPosition = useCallback(() => {
     if (!isOpen) return;
@@ -237,7 +232,6 @@ export function StudioOnboardingTour({
 
   if (!isOpen) return null;
 
-  const availableSwatches = FRAME_SWATCHES.filter((s) => frameVariants.includes(s.key));
   const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
 
@@ -410,102 +404,6 @@ export function StudioOnboardingTour({
           >
             {step.description}
           </p>
-
-          {/* Interactive live controls for Custom Device Framing */}
-          {step.id === "custom-device-framing" ? (
-            <div className="mt-3.5 border-t border-border/70 pt-3 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Try framing live</span>
-                <div className="inline-flex items-center rounded-lg bg-muted p-0.5 border border-border/60">
-                  <button
-                    type="button"
-                    onClick={() => onScreenOnly(false)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                      !screenOnly
-                        ? "bg-background text-foreground shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Bezel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onScreenOnly(true)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                      screenOnly
-                        ? "bg-background text-foreground shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Screen only
-                  </button>
-                </div>
-              </div>
-
-              {!screenOnly && availableSwatches.length > 0 ? (
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-muted-foreground">
-                    Bezel finish
-                  </span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {availableSwatches.map((swatch) => {
-                      const active = frame === swatch.key;
-                      return (
-                        <button
-                          key={swatch.key}
-                          type="button"
-                          onClick={() => onFrame(swatch.key)}
-                          className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                            active
-                              ? "border-[#FF6B00] bg-[#FF6B00]/10 text-foreground"
-                              : "border-border/70 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border"
-                          }`}
-                        >
-                          <span
-                            className="size-2.5 rounded-full border border-black/15 shrink-0"
-                            style={{ backgroundColor: swatch.tint }}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{swatch.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Interactive live controls for Store Preview & Promo Banner modes */}
-          {step.id === "store-preview-modes" ? (
-            <div className="mt-3.5 border-t border-border/70 pt-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Switch mode</span>
-                <div className="inline-flex items-center rounded-lg bg-muted p-0.5 border border-border/60">
-                  {(
-                    [
-                      { id: "editor", label: "Canvas" },
-                      { id: "promo", label: "Promo" },
-                      { id: "store", label: "Store" },
-                    ] as const
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => onViewModeChange(mode.id)}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                        viewMode === mode.id
-                          ? "bg-background text-foreground shadow-2xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
 
           {/* Actionable hint line */}
           <p className="mt-3 border-t border-border/60 pt-2.5 text-xs text-muted-foreground/90 leading-snug">

@@ -23,7 +23,7 @@ import type { BacklightConfig, PatternType } from "../../../src/background";
 import type { BrandKit } from "../lib/brandKit";
 import type { Platform } from "../lib/studioState";
 import { apiFetch } from "../lib/api";
-import { isRtlLocale, type StoreManifest } from "../manifest";
+import { isRtlLocale, type SceneCopy, type StoreManifest } from "../manifest";
 import { AdBanner } from "./AdBanner";
 import type { BadgeData } from "./BadgePickerPopover";
 import { DesignPanel } from "./DesignPanel";
@@ -91,6 +91,9 @@ export function Sidebar({
   onRefresh,
   onToast,
   onApplyBrandKit,
+  copy,
+  onCopy,
+  onOpenShotCoach,
 }: {
   manifest: StoreManifest;
   platform: Platform;
@@ -136,6 +139,9 @@ export function Sidebar({
   onRefresh?: () => Promise<void> | void;
   onToast?: (message: string) => void;
   onApplyBrandKit?: (kit: BrandKit) => void;
+  copy?: Record<string, SceneCopy>;
+  onCopy?: (sceneId: string, field: "headline" | "subhead", value: string) => void;
+  onOpenShotCoach?: () => void;
 }) {
   const platformDevices = manifest.devices.filter((d) => d.platform === platform);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -367,6 +373,10 @@ export function Sidebar({
           onDeviceBacklight={onDeviceBacklight}
           onPanoramaMode={onPanoramaMode}
           appName={manifest.app.name}
+          locale={locale}
+          copy={copy}
+          onCopy={onCopy}
+          onOpenShotCoach={onOpenShotCoach}
           onApplyBrandKit={onApplyBrandKit}
           onToast={onToast}
           sceneBadges={sceneBadges}

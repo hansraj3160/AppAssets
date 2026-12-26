@@ -290,13 +290,11 @@ function PhoneMockupCard({
           alt={entry?.sceneId || "2D Screenshot"}
           variant="17-pro-silver"
         />
-      ) : entry ? (
-        entry.render(false)
       ) : capture ? (
         <img
           src={`/${capture.url}`}
-          alt="Screenshot"
-          className="h-full w-full object-cover rounded-2xl select-none"
+          alt={entry?.sceneId || "Screenshot"}
+          className="h-full w-full object-cover object-top rounded-2xl select-none"
           draggable={false}
         />
       ) : (

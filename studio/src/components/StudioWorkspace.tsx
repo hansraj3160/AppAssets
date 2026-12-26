@@ -55,6 +55,9 @@ const PromoBannersStudio = lazy(() =>
 const LocaleManagerModal = lazy(() =>
   import("./LocaleManagerModal").then((m) => ({ default: m.LocaleManagerModal })),
 );
+const ShotCoachModal = lazy(() =>
+  import("./ShotCoachModal").then((m) => ({ default: m.ShotCoachModal })),
+);
 const AppDetailsModal = lazy(() =>
   import("./AppDetailsModal").then((m) => ({ default: m.AppDetailsModal })),
 );
@@ -656,9 +659,14 @@ export function StudioWorkspace({
 
   const [isDraggingOverCanvas, setIsDraggingOverCanvas] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isShotCoachOpen, setIsShotCoachOpen] = useState(false);
   const dragCounter = useRef(0);
 
   useEffect(() => {
+    const resetDragOverlay = () => {
+      dragCounter.current = 0;
+      setIsDraggingOverCanvas(false);
+    };
     const preventFileDrag = (e: DragEvent) => {
       if (
         e.dataTransfer &&
@@ -667,11 +675,22 @@ export function StudioWorkspace({
         e.preventDefault();
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") resetDragOverlay();
+    };
     window.addEventListener("dragover", preventFileDrag);
     window.addEventListener("drop", preventFileDrag);
+    window.addEventListener("drop", resetDragOverlay);
+    window.addEventListener("dragend", resetDragOverlay);
+    window.addEventListener("blur", resetDragOverlay);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("dragover", preventFileDrag);
       window.removeEventListener("drop", preventFileDrag);
+      window.removeEventListener("drop", resetDragOverlay);
+      window.removeEventListener("dragend", resetDragOverlay);
+      window.removeEventListener("blur", resetDragOverlay);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
@@ -863,6 +882,10 @@ export function StudioWorkspace({
     sceneBackgrounds,
     onSceneBackground: setSceneBackground,
     onOpenLocaleManager: openLocaleManager,
+    copy,
+    onCopy: (sceneId: string, field: "headline" | "subhead", value: string) =>
+      setLocaleCopy(sceneId, field, locale, value),
+    onOpenShotCoach: () => setIsShotCoachOpen(true),
     onRefresh,
     onToast: notifyToast,
     onApplyBrandKit: applyBrandKit,
@@ -1127,6 +1150,7 @@ export function StudioWorkspace({
                     platform={platform}
                     appName={manifest.app.name}
                     onImportSuccess={handleImportResult}
+                    onOpenShotCoach={() => setIsShotCoachOpen(true)}
                   />
                 ) : (
                   <EmptyState
@@ -1134,6 +1158,7 @@ export function StudioWorkspace({
                     platform={platform}
                     appName={manifest.app.name}
                     onImportSuccess={handleImportResult}
+                    onOpenShotCoach={() => setIsShotCoachOpen(true)}
                   />
                 )}
               </main>
@@ -1205,6 +1230,16 @@ export function StudioWorkspace({
                 viewMode={canvasView}
                 onViewModeChange={setCanvasView}
                 onRequestMobileSidebar={setIsMobileSidebarOpen}
+                hasScreenshots={Boolean(hasScreenshots)}
+              />
+            </Suspense>
+          ) : null}
+
+          {isShotCoachOpen ? (
+            <Suspense fallback={null}>
+              <ShotCoachModal
+                isOpen={isShotCoachOpen}
+                onClose={() => setIsShotCoachOpen(false)}
               />
             </Suspense>
           ) : null}

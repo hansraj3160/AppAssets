@@ -1,8 +1,9 @@
 import { Palette, Tag, Type } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Design } from "../../manifest";
+import type { Design, SceneCopy } from "../../manifest";
 import { type BadgeData, BadgePickerPopover } from "../BadgePickerPopover";
 import { FontPicker } from "../FontPicker";
 import { SceneBackgroundPopover } from "../SceneBackgroundPopover";
@@ -17,6 +18,10 @@ export const TypographySection = memo(function TypographySection({
   fontSizeScale,
   headlineColor,
   subheadColor,
+  locale,
+  copy,
+  selectedSceneId,
+  onCopy,
   onFontFamily,
   onFontSizeScale,
   onHeadlineColor,
@@ -27,11 +32,37 @@ export const TypographySection = memo(function TypographySection({
   fontSizeScale: number;
   headlineColor?: string;
   subheadColor?: string;
+  locale?: string;
+  copy?: Record<string, SceneCopy>;
+  selectedSceneId?: string | null;
+  onCopy?: (sceneId: string, field: "headline" | "subhead", value: string) => void;
   onFontFamily: (v: string) => void;
   onFontSizeScale: (v: number) => void;
   onHeadlineColor: (v: string) => void;
   onSubheadColor: (v: string) => void;
 }) {
+  const [activeSceneId, setActiveSceneId] = useState<string>(
+    () => selectedSceneId || design.scenes[0]?.id || "",
+  );
+
+  useEffect(() => {
+    if (selectedSceneId && design.scenes.some((s) => s.id === selectedSceneId)) {
+      setActiveSceneId(selectedSceneId);
+    } else if (!activeSceneId && design.scenes[0]?.id) {
+      setActiveSceneId(design.scenes[0].id);
+    }
+  }, [activeSceneId, design.scenes, selectedSceneId]);
+
+  const activeScene = design.scenes.find((s) => s.id === activeSceneId) ?? design.scenes[0];
+  const activeLocale = locale || "en-US";
+  const activeHeadline =
+    (activeScene && copy?.[activeScene.id]?.headline?.[activeLocale]) ??
+    (activeScene ? activeScene.headline[activeLocale] ?? activeScene.headline["en-US"] : "") ??
+    "";
+  const activeSubhead =
+    (activeScene && copy?.[activeScene.id]?.subhead?.[activeLocale]) ??
+    (activeScene ? activeScene.subhead?.[activeLocale] ?? activeScene.subhead?.["en-US"] : "") ??
+    "";
   const fontOptions = useMemo(() => {
     const opts: Array<[string, string]> = [
       [SYSTEM_FONT, "System (SF Pro)"],
@@ -52,6 +83,46 @@ export const TypographySection = memo(function TypographySection({
       defaultOpen={false}
     >
       <div className="flex flex-col gap-4">
+        {onCopy && activeScene && design.scenes.length > 0 ? (
+          <Field label="Slide Headline & Description" hint={activeLocale}>
+            <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/60 p-2.5">
+              <div className="flex flex-wrap gap-1">
+                {design.scenes.map((scene, idx) => {
+                  const isActive = scene.id === activeScene.id;
+                  return (
+                    <button
+                      key={scene.id}
+                      type="button"
+                      onClick={() => setActiveSceneId(scene.id)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#FF6B00] text-white border-[#FF6B00]"
+                          : "bg-muted/50 text-muted-foreground border-border/70 hover:text-foreground"
+                      }`}
+                    >
+                      #{idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <Input
+                value={activeHeadline}
+                onChange={(e) => onCopy(activeScene.id, "headline", e.target.value)}
+                placeholder="Slide headline (3–5 words)"
+                aria-label="Slide headline"
+                className="h-8 text-xs font-medium"
+              />
+              <Input
+                value={activeSubhead}
+                onChange={(e) => onCopy(activeScene.id, "subhead", e.target.value)}
+                placeholder="Supporting description"
+                aria-label="Slide description"
+                className="h-8 text-xs"
+              />
+            </div>
+          </Field>
+        ) : null}
+
         <Field label="Font Family">
           <FontPicker value={fontFamily} onChange={onFontFamily} options={fontOptions} />
         </Field>

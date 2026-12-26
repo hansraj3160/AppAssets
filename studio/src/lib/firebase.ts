@@ -3,12 +3,13 @@ import { type Auth, GoogleAuthProvider, getAuth } from "firebase/auth";
 import { type Firestore, getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "appassets-studio",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:523551846634:web:c0abef607a5d8694ee2793",
+  storageBucket:
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "appassets-studio.firebasestorage.app",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBm91WFynsiWMVknIJTMkcnbb90J9RZ4ZU",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "appassets-studio.firebaseapp.com",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "523551846634",
 };
 
 export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);

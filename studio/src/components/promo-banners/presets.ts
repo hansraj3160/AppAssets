@@ -7,7 +7,12 @@ import type {
   StoreManifest,
 } from "../../manifest";
 
-export type BannerFormat = "google-play" | "product-hunt" | "x-twitter" | "instagram-square";
+export type BannerFormat =
+  | "google-play"
+  | "product-hunt"
+  | "x-twitter"
+  | "facebook"
+  | "instagram-square";
 
 export interface BannerFormatMeta {
   key: BannerFormat;
@@ -55,6 +60,16 @@ export const BANNER_FORMATS: BannerFormatMeta[] = [
     aspect: "1200 / 675",
     badge: "16:9",
     description: "High-engagement social share image for X/Twitter & LinkedIn posts",
+  },
+  {
+    key: "facebook",
+    label: "Facebook Share & Promo Card",
+    shortLabel: "Facebook",
+    width: 1200,
+    height: 630,
+    aspect: "1200 / 630",
+    badge: "OG",
+    description: "Standard 1200x630 Open Graph & Facebook link-share banner",
   },
   {
     key: "instagram-square",
