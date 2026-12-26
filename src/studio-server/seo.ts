@@ -119,13 +119,17 @@ function renderStaticRouteSsrHtml(pathname: string): string {
     return wrapSsrShell(`<main><h1 style="font-size:2rem;font-weight:800;margin:0 0 0.75rem">Contact Us — AppAssets Studio</h1><p style="color:#52525b">Reach out to the AppAssets Studio team for bug reports, feature requests, or store specification questions.</p></main>`);
   }
   if (pathname === "/") {
-    const guideLinks = GUIDE_ARTICLES.slice(-3)
-      .reverse()
-      .map((a) => `<li style="margin:0.45rem 0"><a href="${escapeHtml(a.path)}" style="color:#FF6B00;font-weight:600;text-decoration:none">${escapeHtml(a.title)}</a></li>`)
-      .join("");
-    return wrapSsrShell(`<main><h1 style="font-size:2.1rem;font-weight:800;line-height:1.2;margin:0 0 0.75rem;color:#09090b">AppAssets Studio — App Store &amp; Google Play Screenshot Automation</h1><p style="font-size:1.05rem;color:#52525b;margin:0 0 1.5rem">Free in-browser tool to frame iPhone, iPad, and Android screenshots, build 1024x500 Google Play feature graphics, generate iOS and Android app icons, and run 11 pre-flight store compliance checks with zero uploads.</p><section style="margin-top:1.5rem"><h2 style="font-size:1.25rem;font-weight:700;margin:0 0 0.5rem">Latest Guides</h2><ul style="padding-left:1.25rem;list-style:disc">${guideLinks}</ul></section></main>`);
+    return "";
   }
   return "";
+}
+
+function renderHomepageNoscriptHtml(): string {
+  const guideLinks = GUIDE_ARTICLES.slice(-3)
+    .reverse()
+    .map((a) => `<li><a href="${escapeHtml(a.path)}">${escapeHtml(a.title)}</a></li>`)
+    .join("");
+  return `<main><h1>AppAssets Studio — App Store &amp; Google Play Screenshot Automation</h1><p>Free in-browser tool to frame iPhone, iPad, and Android screenshots, build 1024x500 Google Play feature graphics, generate iOS and Android app icons, and run 11 pre-flight store compliance checks with zero uploads.</p><section><h2>Latest Guides</h2><ul>${guideLinks}</ul><p><a href="/guides">All Guides</a> | <a href="/guidelines">Store Guidelines</a> | <a href="/about">About</a> | <a href="/studio">Open Studio</a></p></section></main>`;
 }
 
 function buildJsonLd(pathname: string): string {
@@ -205,6 +209,11 @@ export function injectRouteSeoHtml(templateHtml: string, pathnameRaw: string): s
   }
   if (ssrBody) {
     html = html.replace('<div id="root"></div>', `<div id="root">${ssrBody}</div>`);
+  } else if (pathname === "/") {
+    html = html.replace(
+      /<noscript>[\s\S]*?<\/noscript>/i,
+      `<noscript>${renderHomepageNoscriptHtml()}</noscript>`,
+    );
   }
   return html;
 }
